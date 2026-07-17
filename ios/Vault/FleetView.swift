@@ -28,13 +28,18 @@ struct FleetView: View {
 
     enum DashFilter { case all, due, over }
 
+    /// Fleet 사용 권한 — 구매한 프리미엄, 또는 App Review 심사용 데모 계정
+    private var unlocked: Bool { premium.isPremium || auth.isReviewer }
+
     var body: some View {
         NavigationStack {
             Group {
-                if !premium.isPremium {
-                    lockedState
-                } else if !auth.isAuthenticated {
+                // 로그인 화면은 프리미엄 없이도 도달 가능해야 한다.
+                // (프리미엄으로 먼저 막으면 심사용 데모 계정으로 로그인할 방법이 없어짐)
+                if !auth.isAuthenticated {
                     AuthView(auth: auth)
+                } else if !unlocked {
+                    lockedState
                 } else {
                     switch fleet.role {
                     case .manager: dashboard
@@ -49,7 +54,7 @@ struct FleetView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("닫기") { dismiss() } }
-                if premium.isPremium && auth.isAuthenticated {
+                if unlocked && auth.isAuthenticated {
                     ToolbarItemGroup(placement: .primaryAction) {
                         if fleet.role == .manager {
                             Button { showReport = true } label: { Image(systemName: "chart.bar.doc.horizontal") }
@@ -70,7 +75,7 @@ struct FleetView: View {
         .preferredColorScheme(.dark)
         .task {
             fleet.auth = auth
-            if premium.isPremium && auth.isAuthenticated {
+            if unlocked && auth.isAuthenticated {
                 await fleet.load(uid: auth.userID)
                 if fleet.role == .driver {
                     await notifier.refreshFleetIfEnabled(vehicles: fleet.vehicles, fleetName: fleet.fleet?.name ?? "")
