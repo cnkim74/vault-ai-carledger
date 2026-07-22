@@ -15,6 +15,41 @@ data class Vehicle(
     @SerialName("odometer_km") val odometerKm: Int = 0,
     val battery: Int = 0,
     val year: Int? = null,
+    val category: String? = "car",
+) {
+    val isEv: Boolean get() = fuelType.contains("전기")
+    val isBike: Boolean get() = category == "motorcycle" || category == "scooter"
+    /** 디자인 로직과 동일: rangeKm = battery × 5.03 */
+    val rangeKm: Int get() = Math.round(battery * 5.03).toInt()
+}
+
+/** 차량 등록 payload (id/owner_id/created_at 은 서버 기본값 자동 채움) */
+@Serializable
+data class NewVehicle(
+    val name: String,
+    @SerialName("fuel_type") val fuelType: String,
+    val category: String = "car",
+    val ownership: String = "purchase",
+    @SerialName("odometer_km") val odometerKm: Int = 0,
+    val battery: Int = 0,
+    val plate: String? = null,
+    val maker: String? = null,
+    val model: String? = null,
+    val year: Int? = null,
+)
+
+/** 기록 추가 payload */
+@Serializable
+data class NewRecord(
+    @SerialName("vehicle_id") val vehicleId: String,
+    val kind: String,
+    val title: String,
+    @SerialName("occurred_at") val occurredAt: String,
+    @SerialName("amount_won") val amountWon: Int? = null,
+    @SerialName("distance_km") val distanceKm: Double? = null,
+    @SerialName("odometer_km") val odometerKm: Int? = null,
+    val location: String? = null,
+    val tag: String? = null,
 )
 
 /** 기록 (iOS VaultRecord 대응, records 테이블) */
@@ -26,6 +61,7 @@ data class VaultRecord(
     @SerialName("amount_won") val amountWon: Int? = null,
     @SerialName("occurred_at") val occurredAt: String = "",
     @SerialName("distance_km") val distanceKm: Double? = null,
+    @SerialName("odometer_km") val odometerKm: Int? = null,
     val location: String? = null,
 )
 

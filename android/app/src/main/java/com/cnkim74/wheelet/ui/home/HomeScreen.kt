@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cnkim74.wheelet.data.Vehicle
 import com.cnkim74.wheelet.data.VaultRecord
+import com.cnkim74.wheelet.data.maintenanceChecklist
 import com.cnkim74.wheelet.ui.theme.CardBg
 import com.cnkim74.wheelet.ui.theme.CardBorder
 import com.cnkim74.wheelet.ui.theme.Gold
@@ -47,12 +48,11 @@ import java.util.Locale
 
 private fun grouped(n: Int): String = NumberFormat.getInstance(Locale.KOREA).format(n)
 
+/** 홈 콘텐츠 (상태는 상위 RootScreen이 소유). */
 @Composable
-fun HomeScreen(vm: HomeViewModel = viewModel()) {
-    val s by vm.state.collectAsState()
-
+fun HomeContent(s: HomeUiState, modifier: Modifier = Modifier) {
     Column(
-        Modifier
+        modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 12.dp)
@@ -60,14 +60,11 @@ fun HomeScreen(vm: HomeViewModel = viewModel()) {
         Text("Wheelet", color = Gold, fontSize = 24.sp, fontWeight = FontWeight.Black)
         Spacer(Modifier.height(14.dp))
 
-        if (s.loading) {
-            CircularProgressIndicator(color = Gold)
-            return@Column
-        }
-
         s.selected?.let { HeroCard(it) }
         Spacer(Modifier.height(12.dp))
         InsightCard(s.insight, s.insightLoading)
+        Spacer(Modifier.height(12.dp))
+        s.selected?.let { MaintenanceCard(it, s.records) }
         Spacer(Modifier.height(18.dp))
 
         Text("최근 기록", color = TextMain, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
@@ -196,6 +193,40 @@ private fun RecordRow(r: VaultRecord) {
         }
         r.amountWon?.let {
             Text("₩${grouped(it)}", color = TextMain, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        }
+    }
+}
+
+@Composable
+private fun MaintenanceCard(v: Vehicle, records: List<VaultRecord>) {
+    val items = maintenanceChecklist(v, records).take(6)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(CardBg)
+            .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
+            .padding(16.dp)
+    ) {
+        Text("정비 체크", color = TextMain, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(10.dp))
+        items.forEach { m ->
+            val (right, color) = when {
+                m.remainingKm != null && m.remainingKm < 0 ->
+                    "${grouped(-m.remainingKm)}km 초과" to Red
+                m.remainingKm != null ->
+                    "${grouped(m.remainingKm)}km 남음" to Green
+                m.lastDate != null -> "최근 ${m.lastDate}" to Green
+                else -> "기록 없음" to Muted
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(m.name, color = TextMain, fontSize = 12.5.sp)
+                Text(right, color = color, fontSize = 11.sp)
+            }
         }
     }
 }

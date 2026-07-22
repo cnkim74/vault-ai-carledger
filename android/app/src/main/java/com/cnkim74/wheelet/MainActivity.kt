@@ -1,21 +1,27 @@
 package com.cnkim74.wheelet
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
-import com.cnkim74.wheelet.ui.home.HomeScreen
+import com.cnkim74.wheelet.data.Session
+import com.cnkim74.wheelet.data.TeslaState
+import com.cnkim74.wheelet.ui.RootScreen
 import com.cnkim74.wheelet.ui.theme.BgTop
 import com.cnkim74.wheelet.ui.theme.WheeletTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Session.init(applicationContext)   // 저장된 익명 세션 복원 (네트워크는 VM에서)
+        handleDeepLink(intent)
         enableEdgeToEdge()
         setContent {
             WheeletTheme {
@@ -23,11 +29,24 @@ class MainActivity : ComponentActivity() {
                     color = BgTop,
                     modifier = Modifier
                         .fillMaxSize()
-                        .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing),
+                        .windowInsetsPadding(WindowInsets.safeDrawing),
                 ) {
-                    HomeScreen()
+                    RootScreen()
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleDeepLink(intent)
+    }
+
+    /** vault://tesla?ok=1 콜백 → 연결 성공 표시. (토큰은 edge function이 이미 저장) */
+    private fun handleDeepLink(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme == "vault" && data.host == "tesla") {
+            TeslaState.connected = data.getQueryParameter("ok") == "1"
         }
     }
 }

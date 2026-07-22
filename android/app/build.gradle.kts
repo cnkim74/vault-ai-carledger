@@ -50,5 +50,6 @@ dependencies {
     implementation(libs.ktor.serialization.json)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.coil.compose)
+    implementation(libs.androidx.browser)
     debugImplementation(libs.androidx.ui.tooling)
 }
