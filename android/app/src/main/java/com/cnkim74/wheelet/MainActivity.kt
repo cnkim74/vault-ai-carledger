@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import com.cnkim74.wheelet.data.Billing
 import com.cnkim74.wheelet.data.Session
 import com.cnkim74.wheelet.data.TeslaState
 import com.cnkim74.wheelet.ui.RootScreen
@@ -21,6 +22,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Session.init(applicationContext)   // 저장된 익명 세션 복원 (네트워크는 VM에서)
+        Billing.start(applicationContext)  // Play Billing 연결 + 구독 상품/보유상태 조회
         handleDeepLink(intent)
         enableEdgeToEdge()
         setContent {

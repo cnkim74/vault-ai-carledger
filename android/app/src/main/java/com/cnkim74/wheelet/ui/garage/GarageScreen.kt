@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -38,6 +39,7 @@ fun GarageScreen(
     onSelect: (Vehicle) -> Unit,
     onAddNew: () -> Unit,
     onReload: () -> Unit,
+    onPremium: () -> Unit,
 ) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
@@ -65,8 +67,39 @@ fun GarageScreen(
         }
 
         Spacer(Modifier.height(18.dp))
+        PremiumCard(onClick = onPremium)
+
+        Spacer(Modifier.height(18.dp))
         com.cnkim74.wheelet.ui.tesla.TeslaCard(vehicleId = selectedId, onReload = onReload)
         Spacer(Modifier.height(20.dp))
+    }
+}
+
+@Composable
+private fun PremiumCard(onClick: () -> Unit) {
+    val premium = com.cnkim74.wheelet.data.Billing.isPremium
+    Row(
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(CardBg)
+            .border(1.dp, Gold, RoundedCornerShape(16.dp))
+            .clickable { onClick() }
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("👑", fontSize = 20.sp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                if (premium) "프리미엄 이용 중" else "프리미엄",
+                color = Gold, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                if (premium) "모든 자동화 기능이 열려 있어요." else "AI 자동입력 · 자동 연동 · 리포트",
+                color = Muted, fontSize = 11.sp,
+            )
+        }
+        if (!premium) Text("›", color = Gold, fontSize = 18.sp)
     }
 }
 

@@ -26,6 +26,7 @@ import com.cnkim74.wheelet.ui.first.FirstVehicleScreen
 import com.cnkim74.wheelet.ui.garage.GarageScreen
 import com.cnkim74.wheelet.ui.home.HomeContent
 import com.cnkim74.wheelet.ui.home.HomeViewModel
+import com.cnkim74.wheelet.ui.paywall.PaywallScreen
 import com.cnkim74.wheelet.ui.records.RecordsScreen
 import com.cnkim74.wheelet.ui.stats.StatsScreen
 import com.cnkim74.wheelet.ui.theme.BgTop
@@ -46,9 +47,12 @@ fun RootScreen(vm: HomeViewModel = viewModel()) {
     var showAdd by remember { mutableStateOf(false) }
     var showAddVehicle by remember { mutableStateOf(false) }
     var editRecord by remember { mutableStateOf<com.cnkim74.wheelet.data.VaultRecord?>(null) }
+    var showPaywall by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
 
     when {
+        showPaywall -> PaywallScreen(onClose = { showPaywall = false })
+
         s.loading -> Box(Modifier.fillMaxSize(), Alignment.Center) {
             CircularProgressIndicator(color = Gold)
         }
@@ -139,6 +143,7 @@ fun RootScreen(vm: HomeViewModel = viewModel()) {
                         onSelect = { vm.select(it); tab = Tab.HOME },
                         onAddNew = { showAddVehicle = true },
                         onReload = { vm.load() },
+                        onPremium = { showPaywall = true },
                     )
                 }
             }
