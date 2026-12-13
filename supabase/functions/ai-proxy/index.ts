@@ -5,8 +5,10 @@
 // 설정: Supabase 대시보드 → Edge Functions → Secrets → ANTHROPIC_KEY 추가
 //        또는  supabase secrets set ANTHROPIC_KEY=sk-ant-...
 const ANTHROPIC_KEY = Deno.env.get("ANTHROPIC_KEY");
-const ALLOWED_MODELS = new Set(["claude-opus-4-8", "claude-sonnet-5", "claude-haiku-4-5"]);
-const MAX_TOKENS_CAP = 1024;
+const ALLOWED_MODELS = new Set([
+  "claude-opus-4-8", "claude-sonnet-5", "claude-sonnet-5-5", "claude-haiku-4-5",
+]);
+const MAX_TOKENS_CAP = 4096;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -42,14 +44,23 @@ Deno.serve(async (req: Request) => {
   };
   if (typeof body.system === "string") payload.system = body.system;
 
+  const headers: Record<string, string> = {
+    "x-api-key": ANTHROPIC_KEY,
+    "anthropic-version": "2023-06-01",
+    "content-type": "application/json",
+  };
+  // Sonnet 5.5: 짧은 문장 생성이라 effort low(단순 요청은 thinking 생략),
+  // 정책 거절 시 서버측 fallback으로 같은 호출 안에서 재시도.
+  if (model === "claude-sonnet-5-5") {
+    payload.output_config = { effort: "low" };
+    payload.fallbacks = "default";
+    headers["anthropic-beta"] = "server-side-fallback-2026-07-01";
+  }
+
   try {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
-      headers: {
-        "x-api-key": ANTHROPIC_KEY,
-        "anthropic-version": "2023-06-01",
-        "content-type": "application/json",
-      },
+      headers,
       body: JSON.stringify(payload),
     });
     const data = await r.text();
