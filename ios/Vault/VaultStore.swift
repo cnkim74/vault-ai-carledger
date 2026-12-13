@@ -74,6 +74,14 @@ final class VaultStore: ObservableObject {
                 ]
             )
             live = true   // 연결 성공 (신규 사용자라 빈 결과여도 연결됨)
+            #if DEBUG
+            // 결산 화면 확인용: 차량이 없는 시뮬레이터에서 메모리에만 샘플 차량을 둔다 (서버 저장 없음)
+            if fetched.isEmpty, ProcessInfo.processInfo.environment["RECAP_SAMPLE"] != nil {
+                let sample = YearRecapSample.vehicle(from: MockData.vehicle)
+                vehicles = [sample]; records = []; selectedVehicleID = sample.id
+                return
+            }
+            #endif
             if fetched.isEmpty {
                 // 신규 사용자: 모든 데이터 초기화 (목업·약정·지출 제거)
                 vehicles = []; records = []; monthlySpend = nil; liveStatus = nil; liveLocationAddress = nil; liveFetchedAt = nil; selectedVehicleID = nil
@@ -112,6 +120,41 @@ final class VaultStore: ObservableObject {
         )
         records = recs
         try await loadSpend()
+    }
+
+    /// 선택된 차량의 한 해 기록 전체 (연간 결산용).
+    /// `records`는 최근 기록 위주로 잘릴 수 있어, 연도 범위로 따로 페이지를 넘기며 읽는다.
+    /// 서버에 연결할 수 없거나 실패하면 nil.
+    func fetchRecords(year: Int) async -> [VaultRecord]? {
+        guard let base = Secrets.supabaseURL, let key = Secrets.supabaseKey, !key.isEmpty, !vehicles.isEmpty else { return nil }
+        let bounds = YearRecap.yearBounds(year)
+        let iso = ISO8601DateFormatter()
+        let vehicleID = vehicle.id.uuidString.lowercased()
+        let pageSize = 1000
+        var all: [VaultRecord] = []
+        do {
+            for page in 0..<20 {
+                let rows: [VaultRecord] = try await fetch(
+                    base: base, key: key,
+                    path: "rest/v1/records",
+                    query: [
+                        URLQueryItem(name: "select", value: "*"),
+                        URLQueryItem(name: "vehicle_id", value: "eq.\(vehicleID)"),
+                        URLQueryItem(name: "occurred_at", value: "gte.\(iso.string(from: bounds.start))"),
+                        URLQueryItem(name: "occurred_at", value: "lt.\(iso.string(from: bounds.end))"),
+                        URLQueryItem(name: "order", value: "occurred_at.asc,id.asc"),
+                        URLQueryItem(name: "limit", value: "\(pageSize)"),
+                        URLQueryItem(name: "offset", value: "\(page * pageSize)"),
+                    ]
+                )
+                all += rows
+                if rows.count < pageSize { break }
+            }
+            return all
+        } catch {
+            print("[VaultStore] year records load failed: \(error)")
+            return nil
+        }
     }
 
     /// 이번 달·지난달 지출을 실제 기록에서 집계.

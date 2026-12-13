@@ -35,6 +35,7 @@ struct CockpitView: View {
     @State private var showOdometerEdit = false
     @State private var batteryInput = ""
     @State private var odometerInput = ""
+    @State private var showRecap = false
 
     var body: some View {
         ScrollView {
@@ -47,6 +48,7 @@ struct CockpitView: View {
                     weatherCard
                     heroCard
                     insightCard
+                    if YearRecap.isSeason() { recapBanner }
                     DestinationCard(calendar: calendar, consumer: consumer,
                                     isEV: !store.vehicle.usesFuel, coordinate: weather.coordinate)
                     if store.vehicle.usesFuel {
@@ -100,6 +102,7 @@ struct CockpitView: View {
         .sheet(item: $editingRecord) { rec in
             AddRecordView(store: store, editing: rec)
         }
+        .sheet(isPresented: $showRecap) { YearRecapView(store: store) }
         .alert("현재 배터리", isPresented: $showBatteryEdit) {
             TextField("0~100", text: $batteryInput).keyboardType(.numberPad)
             Button("저장") {
@@ -618,6 +621,37 @@ struct CockpitView: View {
         )
         .clipShape(RoundedRectangle(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.gold.opacity(0.35), lineWidth: 1))
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+    }
+
+    // 연간 결산 진입 (12월·1월에만 노출, 선택된 차량 기준)
+    private var recapBanner: some View {
+        Button { showRecap = true } label: {
+            HStack(spacing: 12) {
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(Theme.goldGradient)
+                    .frame(width: 34, height: 34)
+                    .overlay(
+                        Image(systemName: "chart.bar.doc.horizontal.fill")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(Theme.ink)
+                    )
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: String(format: L("%d 결산 보기"), YearRecap.featuredYear()))
+                        .font(pd(14, .semibold))
+                    Text("한 해 지출·주행을 카드 한 장으로 보고 공유해요")
+                        .font(pd(10.5)).foregroundStyle(Theme.muted)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.system(size: 12)).foregroundStyle(Theme.gold)
+            }
+            .padding(EdgeInsets(top: 12, leading: 14, bottom: 12, trailing: 16))
+            .background(Theme.card)
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.gold.opacity(0.35), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
         .padding(.horizontal, 16)
         .padding(.top, 12)
     }

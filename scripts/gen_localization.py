@@ -802,6 +802,37 @@ T.update({
     "초과 요금": ("Overage fee", "超過料金", "超出费用"),
 })
 
+# 연간 결산 카드
+T.update({
+    "%d 내 차 결산": ("My %d Car Recap", "%d年 マイカーまとめ", "%d 爱车年度总结"),
+    "%d 결산 보기": ("See your %d recap", "%d年のまとめを見る", "查看 %d 年度总结"),
+    "한 해 지출·주행을 카드 한 장으로 보고 공유해요": ("A year of spending and driving on one shareable card", "1年の支出と走行を1枚のカードで確認・共有", "用一张卡片回顾并分享全年支出与行驶"),
+    "지출·주행거리·충전 비중 · 이미지 공유": ("Spend · mileage · charging mix · share as image", "支出・走行距離・充電の内訳 · 画像で共有", "支出·里程·充电占比 · 图片分享"),
+    "결산을 불러오는 중…": ("Loading your recap…", "まとめを読み込み中…", "正在加载年度总结…"),
+    "이미지로 공유": ("Share as image", "画像で共有", "以图片分享"),
+    "이미지를 만들지 못했어요. 다시 시도해 주세요.": ("Couldn't create the image. Please try again.", "画像を作成できませんでした。もう一度お試しください。", "无法生成图片,请重试。"),
+    "%d년 기록이 아직 없어요": ("No records for %d yet", "%d年の記録はまだありません", "%d 年还没有记录"),
+    "충전·주유·정비 기록을 추가하면 이 차의 결산을 볼 수 있어요.": ("Add charging, fuel, or service records to see this car's recap.", "充電・給油・整備の記録を追加すると、この車のまとめを確認できます。", "添加充电、加油或保养记录后,即可查看这辆车的年度总结。"),
+    "기록 %d건으로 만든 결산이에요. 기록이 쌓이면 더 정확해져요.": ("This recap is based on %d records. It gets more accurate as you add more.", "記録%d件から作成したまとめです。記録が増えるほど正確になります。", "本总结基于 %d 条记录生成。记录越多越准确。"),
+    "결산은 이 차량에 입력된 기록으로만 계산해요. 금액이 없는 기록은 지출에 포함되지 않아요.": ("The recap uses only the records entered for this vehicle. Records without an amount aren't counted as spend.", "まとめはこの車両に入力された記録だけで計算します。金額のない記録は支出に含まれません。", "年度总结仅根据该车辆已录入的记录计算。没有金额的记录不计入支出。"),
+    "%@ – %@ · 기록 %d건": ("%@ – %@ · %d records", "%@ – %@ · 記録 %d件", "%@ – %@ · %d条记录"),
+    "총 지출": ("Total spend", "総支出", "总支出"),
+    "금액 기록 없음": ("No amounts recorded", "金額の記録なし", "无金额记录"),
+    "충전·주유": ("Charging & fuel", "充電・給油", "充电·加油"),
+    "km당 비용": ("Cost per km", "kmあたりの費用", "每公里费用"),
+    "기록된 금액 기준": ("Based on recorded amounts", "記録された金額ベース", "按已记录金额"),
+    "계산할 기록이 부족해요": ("Not enough records", "記録が不足しています", "记录不足"),
+    "주행거리 기록 없음": ("No mileage records", "走行距離の記録なし", "无里程记录"),
+    "%@ 이후": ("Since %@", "%@以降", "%@ 起"),
+    "주행 기록 합계": ("Sum of drive records", "走行記録の合計", "行驶记录合计"),
+    "월별 지출": ("Monthly spend", "月別支出", "月度支出"),
+    "가장 많이 쓴 달 %@ · %@": ("Top month: %@ · %@", "最も支出が多かった月 %@ · %@", "支出最多的月份 %@ · %@"),
+    "충전 %d회": ("%d charges", "充電 %d回", "充电 %d 次"),
+    "슈퍼차저 %d%%": ("Supercharger %d%%", "スーパーチャージャー %d%%", "超级充电 %d%%"),
+    "완속 %d%%": ("Slow %d%%", "普通充電 %d%%", "慢充 %d%%"),
+    "그 외 %d%%": ("Other %d%%", "その他 %d%%", "其他 %d%%"),
+})
+
 strings = {}
 for ko, (en, ja, zh) in T.items():
     strings[ko] = {

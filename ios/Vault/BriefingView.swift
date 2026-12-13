@@ -11,6 +11,7 @@ struct BriefingView: View {
     @State private var showReport = false
     @State private var showChargingReport = false
     @State private var showPaywall = false
+    @State private var showRecap = false
 
     private var shortName: String {
         store.vehicle.name.split(separator: " ").prefix(2).joined(separator: " ")
@@ -33,6 +34,7 @@ struct BriefingView: View {
                 briefing
                 spendCard
                 reportEntry
+                recapEntry
                 if !store.vehicle.usesFuel { chargingReportEntry }
                 ridingStatsCard
                 maintenanceEntry
@@ -49,6 +51,7 @@ struct BriefingView: View {
         .sheet(isPresented: $showReport) { PersonalReportView(store: store) }
         .sheet(isPresented: $showChargingReport) { ChargingReportView(store: store) }
         .sheet(isPresented: $showPaywall) { PaywallSheet(premium: premium) }
+        .sheet(isPresented: $showRecap) { YearRecapView(store: store) }
     }
 
     // 월간 리포트 진입 (프리미엄 · PDF/카톡 공유)
@@ -66,6 +69,27 @@ struct BriefingView: View {
                 Spacer()
                 Image(systemName: premium.isPremium ? "chevron.right" : "crown.fill")
                     .font(.system(size: 12)).foregroundStyle(premium.isPremium ? Theme.muted : Theme.gold)
+            }
+            .padding(EdgeInsets(top: 12, leading: 14, bottom: 12, trailing: 16))
+            .background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.cardBorder, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 16).padding(.top, 12)
+    }
+
+    // 연간 결산 진입 (선택된 차량 기준 · 이미지 공유)
+    private var recapEntry: some View {
+        Button { showRecap = true } label: {
+            HStack(spacing: 12) {
+                RoundedRectangle(cornerRadius: 10).fill(Theme.gold.opacity(0.14)).frame(width: 34, height: 34)
+                    .overlay(Image(systemName: "chart.bar.doc.horizontal.fill").font(.system(size: 14)).foregroundStyle(Theme.gold))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: String(format: L("%d 결산 보기"), YearRecap.featuredYear())).font(pd(13.5, .semibold))
+                    Text("지출·주행거리·충전 비중 · 이미지 공유").font(pd(10)).foregroundStyle(Theme.muted)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").font(.system(size: 12)).foregroundStyle(Theme.muted)
             }
             .padding(EdgeInsets(top: 12, leading: 14, bottom: 12, trailing: 16))
             .background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 14))
