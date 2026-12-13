@@ -127,14 +127,14 @@ final class TeslaService: NSObject, ObservableObject, ASWebAuthenticationPresent
     @discardableResult
     func sync(store: VaultStore) async -> Bool {
         guard connected, let base = Secrets.supabaseURL, let key = Secrets.supabaseKey, !key.isEmpty else { return false }
-        syncing = true; defer { syncing = false }
+        syncing = true; message = nil; defer { syncing = false }
 
         var req = URLRequest(url: base.appendingPathComponent("functions/v1/tesla-vehicle"))
         req.httpMethod = "POST"
         req.setValue("Bearer \(await bearer(fallback: key))", forHTTPHeaderField: "Authorization")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = Data("{}".utf8)
-        req.timeoutInterval = 40
+        req.timeoutInterval = 90   // 서버가 잠든 차를 깨우며 재시도하는 시간보다 길게
 
         guard let (data, _) = try? await URLSession.shared.data(for: req),
               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
@@ -148,9 +148,13 @@ final class TeslaService: NSObject, ObservableObject, ASWebAuthenticationPresent
                 UserDefaults.standard.set(false, forKey: "tesla.connected")
                 message = L("재연결이 필요해요")
             case "vehicle_unavailable":
-                message = L("차량이 응답하지 않아요 (잠자는 중)")
+                // 408만 실제 수면 상태. 그 외(권한·결제 등)는 테슬라 응답 코드를 그대로 보여준다.
+                let status = (obj["status"] as? NSNumber)?.intValue
+                message = (status == nil || status == 408)
+                    ? L("차량이 응답하지 않아요 (잠자는 중)")
+                    : String(format: L("테슬라 응답 오류 (%d)"), status!)
             default:
-                message = L("동기화 실패")
+                message = String(format: L("동기화 실패 (%@)"), err)
             }
             return false
         }

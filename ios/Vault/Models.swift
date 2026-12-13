@@ -108,9 +108,11 @@ struct Vehicle: Codable, Identifiable {
     var contractStart: String?
     var contractEnd: String?
     var category: String?       // 차종: car / motorcycle / scooter (기본 car)
+    var leaseOverFeeWon: Int?   // 약정 초과 시 km당 요금 (계약서 기준, 모르면 nil)
 
     enum CodingKeys: String, CodingKey {
         case id, name, plate, battery, ownership, maker, model, year, category
+        case leaseOverFeeWon = "lease_over_fee_won"
         case fuelType = "fuel_type"
         case odometerKm = "odometer_km"
         case odometerStartKm = "odometer_start_km"
@@ -247,6 +249,70 @@ struct LeaseProjection {
     var allowedDailyKm: Int {
         guard totalDays > 0 else { return 0 }
         return Int((Double(limitKm) / Double(totalDays)).rounded())
+    }
+}
+
+/// 약정거리 대응 단계
+enum LeaseGuideLevel {
+    case onTrack    // 만료 시 약정 이내
+    case watch      // 약정의 3% 이내로 초과 예상
+    case over       // 3%를 넘게 초과 예상
+    case exceeded   // 이미 약정을 넘음
+}
+
+extension LeaseProjection {
+    private static let daysPerMonth = 30.44
+
+    var guideLevel: LeaseGuideLevel {
+        if drivenKm > limitKm { return .exceeded }
+        if overageKm <= 0 { return .onTrack }
+        return Double(overageKm) <= Double(limitKm) * 0.03 ? .watch : .over
+    }
+
+    /// 약정 안에 들어오기 위한 남은 기간 하루 평균. 잔여일이 없거나 이미 넘었으면 nil.
+    private var targetDailyPace: Double? {
+        guard daysRemaining > 0, drivenKm <= limitKm else { return nil }
+        return Double(limitKm - drivenKm) / Double(daysRemaining)
+    }
+
+    // 목표는 내림해서, 안내대로 달리면 약정을 넘지 않게 한다.
+    var targetDailyKm: Int? { targetDailyPace.map { Int($0) } }
+    var targetMonthlyKm: Int? { targetDailyPace.map { Int($0 * Self.daysPerMonth) } }
+
+    /// 지금보다 한 달에 줄여야 하는 거리. 줄일 필요가 없으면 nil.
+    var monthlyReductionKm: Int? {
+        guard let target = targetDailyPace, dailyPaceKm > target else { return nil }
+        return Int(((dailyPaceKm - target) * Self.daysPerMonth).rounded())
+    }
+
+    /// 지금 속도로 만료까지 달릴 때의 초과 비용. 초과가 없으면 nil.
+    func estimatedOverFeeWon(feePerKm: Int) -> Int? {
+        guard overageKm > 0, feePerKm > 0 else { return nil }
+        return overageKm * feePerKm
+    }
+
+    /// 상황별 할 일 (번역 키)
+    func guideSteps(hasFee: Bool) -> [String] {
+        let checkContract = "계약서에서 km당 초과 요금과 정산 시점을 확인하세요."
+        let askCompany = "렌트사·리스사에 추가 km 구매, 인수, 연장이 가능한지 문의하세요. 가능 여부는 계약마다 달라요."
+        var steps: [String] = []
+        switch guideLevel {
+        case .onTrack:
+            return ["지금 속도를 유지하면 약정 안에 들어와요."]
+        case .exceeded:
+            steps.append("약정거리를 이미 넘었어요. 남은 주행도 초과 요금 대상일 수 있어요.")
+        case .watch where daysRemaining > 365:
+            steps.append("남은 기간이 길어 급하게 줄이지 않아도 돼요.")
+        case .watch, .over:
+            break
+        }
+        if !hasFee { steps.append(checkContract) }
+        if daysRemaining > 365 && guideLevel != .exceeded {
+            steps.append("만료 1년 전쯤 다시 점검하세요.")
+        } else {
+            steps.append(askCompany)
+        }
+        return steps
     }
 }
 

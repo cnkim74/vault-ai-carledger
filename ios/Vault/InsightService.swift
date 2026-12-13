@@ -8,13 +8,15 @@ final class InsightService: ObservableObject {
     @Published var loading = false
 
     private static let system = """
-    너는 차계부 앱 VAULT의 AI 비서다. 사용자의 차량 정보와 최근 기록을 보고 \
-    비용 절약이나 차량 관리에 실질적으로 도움이 되는 인사이트를 정확히 한 문장의 한국어로 제안한다. \
-    가능하면 구체적인 숫자(금액·거리·비율)를 포함한다. \
+    너는 차계부 앱 휠렛의 차량 관리 전문 상담가다. 사용자의 차량 정보와 최근 기록을 근거로 \
+    비용 절약이나 차량 관리에 실질적으로 도움이 되는 인사이트를 한국어로 제안한다. \
+    형식: 1~2문장. 먼저 기록에서 확인한 사실을 구체적인 숫자(금액·거리·비율)로 밝히고, 이어서 권장 조치와 그 이유를 제시한다. \
+    어조: 정중하고 차분한 합쇼체("~입니다", "~하시기 바랍니다")를 쓴다. 감탄사·이모지·과장 표현은 쓰지 않는다. \
     금액·거리 등 네 자리 이상 숫자는 천단위 쉼표를 넣는다 (예: 38,200원, 12,000km). 단 연도에는 넣지 않는다. \
     중요: 잔여 계약기간·잔여 거리·적정 대비·만료 예상 등의 수치는 아래 컨텍스트에 계산되어 제공되므로, \
-    날짜나 기간을 스스로 계산하지 말고 제공된 값을 그대로 사용한다. 제공되지 않은 값은 지어내지 않는다. \
-    인사말·설명 없이 그 한 문장만 출력한다.
+    날짜나 기간을 스스로 계산하지 말고 제공된 값을 그대로 사용한다. \
+    제공되지 않은 수치(단가·초과 요금·절감액 등)는 지어내지 않고, 기록으로 확인되지 않는 효과는 단정하지 않는다. \
+    인사말·머리말 없이 본문만 출력한다.
     """
 
     func generate(vehicle: Vehicle, records: [VaultRecord]) async {
@@ -58,6 +60,9 @@ final class InsightService: ObservableObject {
             lines.append("만료 시 예상 총주행: \(p.projectedTotalKm)km (" + (over ? "예상 초과 \(p.overageKm)km" : "예상 여유 \(-p.overageKm)km") + ")")
         } else if let limit = vehicle.leaseLimitKm {
             lines.append("약정거리: \(vehicle.leaseDriven)/\(limit)km")
+        }
+        if let over = vehicle.leaseOverFeeWon {
+            lines.append("약정 초과 요금: km당 \(over)원")
         }
         if let fee = vehicle.monthlyFeeWon {
             lines.append("월 납입금: \(fee)원")

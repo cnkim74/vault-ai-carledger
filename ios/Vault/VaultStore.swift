@@ -364,6 +364,7 @@ final class VaultStore: ObservableObject {
         var contract_start: String?
         var contract_end: String?
         var category: String?
+        var lease_over_fee_won: Int?
     }
 
     /// 새 차량을 등록하고 그 차량을 선택한다.

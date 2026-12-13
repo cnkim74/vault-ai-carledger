@@ -91,6 +91,13 @@ struct GarageView: View {
                         .padding(.horizontal, 16)
                         .padding(.top, 10)
 
+                    if let msg = tesla.message {
+                        Text(msg).font(pd(12)).foregroundStyle(Theme.muted)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 16)
+                            .padding(.top, 6)
+                    }
+
                     if tesla.connected {
                         teslaExtraButton("차량 위치 보기", icon: "location.fill") { showLocation = true }
                     }
@@ -313,11 +320,6 @@ struct GarageView: View {
             .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.cardBorder, lineWidth: 1))
         }
         .disabled(tesla.connecting || tesla.syncing)
-        .overlay(alignment: .bottom) {
-            if let msg = tesla.message {
-                Text(msg).font(pd(10)).foregroundStyle(Theme.muted).offset(y: 16)
-            }
-        }
     }
 
     // 차량 전환 칩
@@ -469,6 +471,10 @@ struct GarageView: View {
                 if let limit = v.leaseLimitKm {
                     divider
                     infoRow("약정거리", "\(grouped(v.leaseDriven)) / \(grouped(limit)) km")
+                }
+                if let over = v.leaseOverFeeWon {
+                    divider
+                    infoRow("약정 초과 요금", "\(won(over)) / km")
                 }
                 if let fee = v.monthlyFeeWon {
                     divider

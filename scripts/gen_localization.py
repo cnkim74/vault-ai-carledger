@@ -780,6 +780,28 @@ MOCK = {
 }
 T.update(MOCK)
 
+# 약정거리 대응 가이드
+T.update({
+    "약정 대응": ("Mileage plan", "走行距離プラン", "里程应对"),
+    "여유 있음": ("On track", "余裕あり", "余量充足"),
+    "주의": ("Caution", "注意", "注意"),
+    "초과 예상": ("Over expected", "超過見込み", "预计超出"),
+    "약정 초과": ("Over limit", "契約距離超過", "已超出约定"),
+    "앞으로 하루 %@km, 월 %@km로 달리면 약정 안에 들어와요.": ("Drive %@ km a day, %@ km a month to stay within your limit.", "今後1日%@km、月%@kmで走れば契約距離内に収まります。", "今后每天行驶 %@km、每月 %@km,即可控制在约定里程内。"),
+    "지금보다 한 달에 약 %@km 줄이면 돼요.": ("Cut about %@ km a month from your current pace.", "今より月に約%@km減らせば大丈夫です。", "比现在每月减少约 %@km 即可。"),
+    "예상 초과 비용 약 %@원": ("Estimated overage fee: about ₩%@", "超過費用の見込み 約%@ウォン", "预计超出费用约 %@ 韩元"),
+    "km당 초과 요금을 입력하면 예상 비용을 볼 수 있어요. (차고 → 차량 정보 수정)": ("Enter the per-km overage fee to see the estimated cost. (Garage → Edit vehicle)", "kmあたりの超過料金を入力すると費用の見込みを確認できます。(ガレージ → 車両情報の編集)", "输入每公里超出费用即可查看预计费用。(车库 → 编辑车辆信息)"),
+    "지금 속도를 유지하면 약정 안에 들어와요.": ("At this pace, you'll stay within your limit.", "今のペースなら契約距離内に収まります。", "保持当前速度即可控制在约定里程内。"),
+    "약정거리를 이미 넘었어요. 남은 주행도 초과 요금 대상일 수 있어요.": ("You've passed your limit. Further driving may incur overage fees.", "契約距離をすでに超えています。今後の走行も超過料金の対象になる場合があります。", "已超出约定里程。之后的行驶也可能产生超出费用。"),
+    "남은 기간이 길어 급하게 줄이지 않아도 돼요.": ("There's plenty of time left, so no need to cut back sharply.", "残り期間が長いので、急いで減らさなくても大丈夫です。", "剩余时间还长,不必急于减少。"),
+    "계약서에서 km당 초과 요금과 정산 시점을 확인하세요.": ("Check your contract for the per-km overage fee and when it's settled.", "契約書でkmあたりの超過料金と精算時期を確認してください。", "请在合同中确认每公里超出费用和结算时间。"),
+    "만료 1년 전쯤 다시 점검하세요.": ("Check again about a year before the contract ends.", "満了の1年前ごろに再度確認してください。", "请在到期前约一年再次检查。"),
+    "렌트사·리스사에 추가 km 구매, 인수, 연장이 가능한지 문의하세요. 가능 여부는 계약마다 달라요.": ("Ask your rental or lease company about buying extra km, purchasing the car, or extending. Options vary by contract.", "レンタル・リース会社に追加km購入、買取、延長が可能か問い合わせてください。可否は契約により異なります。", "请向租赁公司咨询能否购买额外里程、买断或续约。具体因合同而异。"),
+    "약정 초과 요금 (원/km)": ("Overage fee (KRW/km)", "超過料金(ウォン/km)", "超出费用(韩元/公里)"),
+    "약정 초과 요금": ("Overage fee", "超過料金", "超出费用"),
+    "초과 요금": ("Overage fee", "超過料金", "超出费用"),
+})
+
 strings = {}
 for ko, (en, ja, zh) in T.items():
     strings[ko] = {

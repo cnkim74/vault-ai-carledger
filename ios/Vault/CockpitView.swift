@@ -777,6 +777,8 @@ struct CockpitView: View {
                         .font(pd(11, .semibold))
                         .foregroundStyle(accent)
                 }
+
+                leaseGuide(p)
             }
             .padding(EdgeInsets(top: 14, leading: 16, bottom: 14, trailing: 16))
             .background(Theme.card)
@@ -785,6 +787,55 @@ struct CockpitView: View {
             .padding(.horizontal, 16)
             .padding(.top, 12)
         }
+    }
+
+    // 약정거리 대응 가이드 — 목표 주행·예상 비용·상황별 할 일
+    private func leaseGuide(_ p: LeaseProjection) -> some View {
+        let fee = store.vehicle.leaseOverFeeWon
+        let (label, color): (LocalizedStringKey, Color) = {
+            switch p.guideLevel {
+            case .onTrack: return ("여유 있음", Theme.green)
+            case .watch: return ("주의", Theme.orange)
+            case .over: return ("초과 예상", Theme.orange)
+            case .exceeded: return ("약정 초과", Theme.red)
+            }
+        }()
+        return VStack(alignment: .leading, spacing: 7) {
+            Divider().overlay(Theme.cardBorder)
+
+            HStack {
+                Text("약정 대응").font(pd(12, .semibold))
+                Spacer()
+                Text(label).font(pd(10.5, .semibold)).foregroundStyle(color)
+            }
+
+            if p.guideLevel != .onTrack {
+                if let daily = p.targetDailyKm, let monthly = p.targetMonthlyKm {
+                    Text(verbatim: String(format: L("앞으로 하루 %@km, 월 %@km로 달리면 약정 안에 들어와요."), grouped(daily), grouped(monthly)))
+                        .font(pd(11.5)).foregroundStyle(Theme.text)
+                }
+                if let cut = p.monthlyReductionKm {
+                    Text(verbatim: String(format: L("지금보다 한 달에 약 %@km 줄이면 돼요."), grouped(cut)))
+                        .font(pd(11)).foregroundStyle(Theme.silver)
+                }
+                if let fee, let cost = p.estimatedOverFeeWon(feePerKm: fee) {
+                    Text(verbatim: String(format: L("예상 초과 비용 약 %@원"), grouped(cost)))
+                        .font(pd(11.5, .semibold)).foregroundStyle(color)
+                } else if fee == nil {
+                    Text("km당 초과 요금을 입력하면 예상 비용을 볼 수 있어요. (차고 → 차량 정보 수정)")
+                        .font(pd(10.5)).foregroundStyle(Theme.muted)
+                }
+            }
+
+            ForEach(p.guideSteps(hasFee: fee != nil), id: \.self) { step in
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(verbatim: "·").font(pd(11)).foregroundStyle(Theme.muted)
+                    Text(verbatim: L(step)).font(pd(10.5)).foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding(.top, 2)
     }
 
     // 정비 예정 (주행거리 기반) — 임박/초과 항목만

@@ -14916,6 +14916,402 @@
           }
         }
       }
+    },
+    "약정 대응": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mileage plan"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "走行距離プラン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "里程应对"
+          }
+        }
+      }
+    },
+    "여유 있음": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On track"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "余裕あり"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "余量充足"
+          }
+        }
+      }
+    },
+    "주의": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caution"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "注意"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "注意"
+          }
+        }
+      }
+    },
+    "초과 예상": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Over expected"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超過見込み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预计超出"
+          }
+        }
+      }
+    },
+    "약정 초과": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Over limit"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "契約距離超過"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已超出约定"
+          }
+        }
+      }
+    },
+    "앞으로 하루 %@km, 월 %@km로 달리면 약정 안에 들어와요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drive %@ km a day, %@ km a month to stay within your limit."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今後1日%@km、月%@kmで走れば契約距離内に収まります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今后每天行驶 %@km、每月 %@km,即可控制在约定里程内。"
+          }
+        }
+      }
+    },
+    "지금보다 한 달에 약 %@km 줄이면 돼요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cut about %@ km a month from your current pace."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今より月に約%@km減らせば大丈夫です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "比现在每月减少约 %@km 即可。"
+          }
+        }
+      }
+    },
+    "예상 초과 비용 약 %@원": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimated overage fee: about ₩%@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超過費用の見込み 約%@ウォン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预计超出费用约 %@ 韩元"
+          }
+        }
+      }
+    },
+    "km당 초과 요금을 입력하면 예상 비용을 볼 수 있어요. (차고 → 차량 정보 수정)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the per-km overage fee to see the estimated cost. (Garage → Edit vehicle)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kmあたりの超過料金を入力すると費用の見込みを確認できます。(ガレージ → 車両情報の編集)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入每公里超出费用即可查看预计费用。(车库 → 编辑车辆信息)"
+          }
+        }
+      }
+    },
+    "지금 속도를 유지하면 약정 안에 들어와요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At this pace, you'll stay within your limit."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今のペースなら契約距離内に収まります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持当前速度即可控制在约定里程内。"
+          }
+        }
+      }
+    },
+    "약정거리를 이미 넘었어요. 남은 주행도 초과 요금 대상일 수 있어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You've passed your limit. Further driving may incur overage fees."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "契約距離をすでに超えています。今後の走行も超過料金の対象になる場合があります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已超出约定里程。之后的行驶也可能产生超出费用。"
+          }
+        }
+      }
+    },
+    "남은 기간이 길어 급하게 줄이지 않아도 돼요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There's plenty of time left, so no need to cut back sharply."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残り期間が長いので、急いで減らさなくても大丈夫です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩余时间还长,不必急于减少。"
+          }
+        }
+      }
+    },
+    "계약서에서 km당 초과 요금과 정산 시점을 확인하세요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check your contract for the per-km overage fee and when it's settled."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "契約書でkmあたりの超過料金と精算時期を確認してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在合同中确认每公里超出费用和结算时间。"
+          }
+        }
+      }
+    },
+    "만료 1년 전쯤 다시 점검하세요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check again about a year before the contract ends."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "満了の1年前ごろに再度確認してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在到期前约一年再次检查。"
+          }
+        }
+      }
+    },
+    "렌트사·리스사에 추가 km 구매, 인수, 연장이 가능한지 문의하세요. 가능 여부는 계약마다 달라요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask your rental or lease company about buying extra km, purchasing the car, or extending. Options vary by contract."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レンタル・リース会社に追加km購入、買取、延長が可能か問い合わせてください。可否は契約により異なります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请向租赁公司咨询能否购买额外里程、买断或续约。具体因合同而异。"
+          }
+        }
+      }
+    },
+    "약정 초과 요금 (원/km)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overage fee (KRW/km)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超過料金(ウォン/km)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超出费用(韩元/公里)"
+          }
+        }
+      }
+    },
+    "약정 초과 요금": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overage fee"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超過料金"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超出费用"
+          }
+        }
+      }
+    },
+    "초과 요금": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overage fee"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超過料金"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超出费用"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
