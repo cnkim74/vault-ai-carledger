@@ -67,7 +67,6 @@ do {
     expect(r.spendRecordCount, 5, "spendRecordCount")
     expect(r.chargeSpend, 42_000, "chargeSpend")
     expect(r.fuelSpend, 50_000, "fuelSpend")
-    expect(r.energySpend, 92_000, "energySpend")
     expect(r.maintenanceSpend, 180_000, "maintenanceSpend")
     expect(r.otherSpend, 4_500, "otherSpend")
     expect(r.totalSpend, 276_500, "totalSpend")
@@ -186,6 +185,73 @@ do {
     expect(r.distance?.km, 8_000, "distance.km (9,000 − 1,000)")
     expect(r.costPerKm, 4, "costPerKm = 30,000 / 8,000 ≈ 3.75 → 4")
     expect(cal.component(.year, from: r.periodEnd), 2026, "periodEnd는 2026년")
+}
+
+section("표시 항목 합 = 총 지출 (카드의 지출 구성에 빠지는 종류가 없어야 한다)")
+do {
+    func shown(_ r: YearRecap) -> Int { r.spendBreakdown.reduce(0) { $0 + $1.amount } }
+    func kinds(_ r: YearRecap) -> [YearRecap.SpendCategory] { r.spendBreakdown.map { $0.category } }
+
+    // 충전·정비에 주행 기록의 금액(통행료 등)이 섞인 경우 — 이전에는 '기타'가 카드에 안 보여 합이 안 맞았다
+    let withOther = YearRecap.make(year: 2026, vehicle: car(), records: [
+        rec(.charge, day(2026, 1, 3), won: 827_200),
+        rec(.maintenance, day(2026, 7, 2), won: 493_000),
+        rec(.drive, day(2026, 5, 5), won: 18_400, title: "통행료"),
+    ], asOf: asOf, calendar: cal)
+    expect(withOther.totalSpend, 1_338_600, "totalSpend")
+    expect(shown(withOther), withOther.totalSpend, "표시 합 = 총 지출 (기타 포함)")
+    expect(kinds(withOther), [.charge, .maintenance, .other], "표시 종류")
+
+    // 4종류 모두
+    let allKinds = YearRecap.make(year: 2026, vehicle: car(fuel: "하이브리드"), records: [
+        rec(.charge, day(2026, 2, 1), won: 11_000),
+        rec(.fuel, day(2026, 2, 2), won: 65_000),
+        rec(.maintenance, day(2026, 2, 3), won: 120_000),
+        rec(.drive, day(2026, 2, 4), won: 3_300),
+        rec(.drive, day(2026, 2, 5), km: 40),                 // 금액 없는 주행 기록은 지출 아님
+    ], asOf: asOf, calendar: cal)
+    expect(allKinds.totalSpend, 199_300, "totalSpend")
+    expect(shown(allKinds), allKinds.totalSpend, "표시 합 = 총 지출 (4종류)")
+    expect(kinds(allKinds), [.charge, .fuel, .maintenance, .other], "표시 종류 순서")
+
+    // 한 종류만 / 지출 없음
+    let onlyFuel = YearRecap.make(year: 2026, vehicle: car(fuel: "가솔린"),
+                                  records: [rec(.fuel, day(2026, 3, 1), won: 70_000)], asOf: asOf, calendar: cal)
+    expect(shown(onlyFuel), onlyFuel.totalSpend, "표시 합 = 총 지출 (한 종류)")
+    expect(kinds(onlyFuel), [.fuel], "표시 종류")
+    let noSpend = YearRecap.make(year: 2026, vehicle: car(),
+                                 records: [rec(.charge, day(2026, 3, 1))], asOf: asOf, calendar: cal)
+    expect(noSpend.spendBreakdown.isEmpty, true, "지출 없으면 구성도 비어 있음")
+    expect(shown(noSpend), noSpend.totalSpend, "표시 합 = 총 지출 (0)")
+
+    // 월별 지출의 합도 총 지출과 같아야 한다
+    expect(withOther.monthlySpend.reduce(0, +), withOther.totalSpend, "월별 합 = 총 지출")
+    expect(allKinds.monthlySpend.reduce(0, +), allKinds.totalSpend, "월별 합 = 총 지출 (4종류)")
+}
+
+section("월 지출 집계(MonthlySpend.aggregate): 이번 달·지난달만, 금액 없는 기록 제외")
+do {
+    let records = [
+        rec(.charge, day(2026, 12, 2), won: 20_000),
+        rec(.fuel, day(2026, 12, 3), won: 50_000),
+        rec(.maintenance, day(2026, 12, 4), won: 30_000),
+        rec(.drive, day(2026, 12, 5), won: 4_000),
+        rec(.charge, day(2026, 12, 6)),                        // 금액 없음
+        rec(.charge, day(2026, 11, 20), won: 90_000),          // 지난달
+        rec(.charge, day(2026, 10, 31), won: 77_000),          // 그 이전 → 제외
+    ]
+    let s = MonthlySpend.aggregate(records, asOf: asOf, calendar: cal)
+    expect(s.month, 12, "month")
+    expect(s.prevMonth, 11, "prevMonth")
+    expect(s.total, 104_000, "total")
+    expect(s.prevTotal, 90_000, "prevTotal")
+    expect(s.breakdown.reduce(0) { $0 + $1.amount }, s.total, "항목 합 = 이번 달 총 지출")
+    expect(s.deltaWon, 14_000, "deltaWon")
+
+    let empty = MonthlySpend.aggregate([], asOf: day(2026, 1, 10), calendar: cal)
+    expect(empty.total, 0, "빈 기록 total")
+    expect(empty.breakdown.isEmpty, true, "빈 기록 breakdown")
+    expect(empty.prevMonth, 12, "1월의 지난달은 12월")
 }
 
 print(failures == 0 ? "PASS — \(checks)개 확인" : "FAIL — \(failures)/\(checks)개 실패")

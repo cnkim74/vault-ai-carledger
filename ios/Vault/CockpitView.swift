@@ -661,7 +661,7 @@ struct CockpitView: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: String(format: L("%d월 지출"), store.monthlySpend?.month ?? Calendar.current.component(.month, from: Date()))).font(pd(11)).foregroundStyle(Theme.muted)
-                Text(won(store.monthlySpend?.total ?? 0)).font(gm(19, .bold))
+                Text(verbatim: store.monthlySpend.map { won($0.total) } ?? "—").font(gm(19, .bold))
                 spendDelta
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -683,8 +683,12 @@ struct CockpitView: View {
             Text("지난달 대비 \(down ? "−" : "+")\(abs(pct))%")
                 .font(pd(11))
                 .foregroundStyle(down ? Theme.green : Theme.orange)
-        } else {
+        } else if store.monthlySpend != nil || store.spendState == .loaded {
             Text("기록을 추가해 보세요").font(pd(11)).foregroundStyle(Theme.muted)
+        } else if store.spendState == .failed {
+            Text("지출을 불러오지 못했어요").font(pd(11)).foregroundStyle(Theme.orange)
+        } else {
+            Text("지출을 불러오는 중…").font(pd(11)).foregroundStyle(Theme.muted)
         }
     }
 

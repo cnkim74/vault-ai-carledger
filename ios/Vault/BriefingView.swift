@@ -278,34 +278,56 @@ struct BriefingView: View {
             .overlay(Capsule().stroke(border, lineWidth: 1))
     }
 
-    // 월 지출
+    // 월 지출 — 값이 없으면(로딩·조회 실패) 숫자 대신 상태를 보여 준다
     private var spendCard: some View {
         let s = store.monthlySpend
+        let month = s?.month ?? Calendar.current.component(.month, from: Date())
         return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: String(format: L("%d월 총 지출"), s?.month ?? 7)).font(pd(11)).foregroundStyle(Theme.muted)
-                    Text(won(s?.total ?? 0)).font(gm(28, .bold))
-                    spendDeltaText
+                    Text(verbatim: String(format: L("%d월 총 지출"), month)).font(pd(11)).foregroundStyle(Theme.muted)
+                    if let s {
+                        Text(won(s.total)).font(gm(28, .bold))
+                        spendDeltaText(s)
+                    } else if store.spendState == .failed {
+                        Text(verbatim: "—").font(gm(28, .bold)).foregroundStyle(Theme.muted)
+                        Text("지출을 불러오지 못했어요").font(pd(11)).foregroundStyle(Theme.orange)
+                    } else if store.spendState == .loaded {
+                        // 조회는 끝났지만 집계할 개인 차량이 없는 경우
+                        Text(verbatim: "—").font(gm(28, .bold)).foregroundStyle(Theme.muted)
+                        Text("이번 달 지출 기록이 없어요").font(pd(11)).foregroundStyle(Theme.muted)
+                    } else {
+                        ProgressView().tint(Theme.gold).padding(.vertical, 9)
+                        Text("지출을 불러오는 중…").font(pd(11)).foregroundStyle(Theme.muted)
+                    }
                 }
                 Spacer()
-                spendBars
+                if let s { spendBars(s) }
             }
-            HStack(spacing: 14) {
-                if let s, !s.breakdown.isEmpty {
-                    ForEach(s.breakdown, id: \.key) { item in
-                        legend(spendColor(item.key), "\(item.label) \(won(item.amount))")
+            if let s {
+                HStack(spacing: 14) {
+                    if s.breakdown.isEmpty {
+                        Text("이번 달 지출 기록이 없어요").font(pd(11.5)).foregroundStyle(Theme.muted)
+                    } else {
+                        ForEach(s.breakdown, id: \.key) { item in
+                            legend(spendColor(item.key), "\(L(item.label)) \(won(item.amount))")
+                        }
                     }
-                } else {
-                    legend(Theme.orange, "충전 ₩96,200")
-                    legend(Theme.gold, "주유 ₩41,000")
-                    legend(Theme.silver, "기타 ₩49,200")
                 }
+                .padding(.top, 12)
+                .overlay(Rectangle().frame(height: 1).foregroundStyle(Color.white.opacity(0.06)), alignment: .top)
+                .padding(.top, 14)
+            } else if store.spendState == .failed {
+                Button { Task { await store.retryLoad() } } label: {
+                    Text("다시 시도").font(pd(11.5, .semibold)).foregroundStyle(Theme.gold)
+                        .padding(.horizontal, 12).padding(.vertical, 5)
+                        .overlay(Capsule().stroke(Theme.gold.opacity(0.4), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 12)
             }
-            .padding(.top, 12)
-            .overlay(Rectangle().frame(height: 1).foregroundStyle(Color.white.opacity(0.06)), alignment: .top)
-            .padding(.top, 14)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(EdgeInsets(top: 20, leading: 18, bottom: 20, trailing: 18))
         .background(
             LinearGradient(colors: [Theme.heroTop, Theme.heroBottom], startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -317,44 +339,41 @@ struct BriefingView: View {
     }
 
     @ViewBuilder
-    private var spendDeltaText: some View {
-        if let s = store.monthlySpend, s.prevTotal > 0 {
+    private func spendDeltaText(_ s: MonthlySpend) -> some View {
+        if s.prevTotal > 0 {
             if s.deltaWon <= 0 {
                 Text(verbatim: String(format: L("지난달보다 %@ 아꼈어요"), won(-s.deltaWon))).font(pd(11)).foregroundStyle(Theme.green)
             } else {
                 Text(verbatim: String(format: L("지난달보다 %@ 더 썼어요"), won(s.deltaWon))).font(pd(11)).foregroundStyle(Theme.orange)
             }
-        } else if store.monthlySpend != nil {
+        } else if s.total > 0 {
             Text("이번 달 첫 지출 기록").font(pd(11)).foregroundStyle(Theme.muted)
-        } else {
-            Text("지난달보다 ₩25,300 아꼈어요").font(pd(11)).foregroundStyle(Theme.green)
         }
     }
 
-    // 최근 5개월 막대 (마지막이 이번 달) — 데이터 없으면 데모 높이
-    private var spendBars: some View {
-        HStack(alignment: .bottom, spacing: 5) {
-            bar(38, Color.white.opacity(0.1))
-            bar(52, Color.white.opacity(0.1))
-            bar(44, Color.white.opacity(0.1))
-            bar(prevBarHeight, Color.white.opacity(0.14))
-            RoundedRectangle(cornerRadius: 4)
-                .fill(LinearGradient(colors: [Theme.goldLight, Theme.goldDark], startPoint: .top, endPoint: .bottom))
-                .frame(width: 12, height: thisBarHeight)
+    // 지난달·이번 달 지출 막대 — 집계된 두 달만 그린다. 둘 다 0이면 그리지 않는다.
+    @ViewBuilder
+    private func spendBars(_ s: MonthlySpend) -> some View {
+        if s.total > 0 || s.prevTotal > 0 {
+            let peak = CGFloat(max(s.total, s.prevTotal, 1))
+            HStack(alignment: .bottom, spacing: 10) {
+                spendBar(amount: s.prevTotal, peak: peak, month: s.prevMonth,
+                         fill: AnyShapeStyle(Color.white.opacity(0.16)), labelColor: Theme.muted)
+                spendBar(amount: s.total, peak: peak, month: s.month,
+                         fill: AnyShapeStyle(LinearGradient(colors: [Theme.goldLight, Theme.goldDark], startPoint: .top, endPoint: .bottom)),
+                         labelColor: Theme.gold)
+            }
+            .padding(.top, 2)
         }
-        .frame(height: 64, alignment: .bottom)
-        .padding(.top, 6)
     }
 
-    private var thisBarHeight: CGFloat {
-        guard let s = store.monthlySpend, s.prevTotal > 0 || s.total > 0 else { return 40 }
-        let maxV = max(s.total, s.prevTotal, 1)
-        return max(10, CGFloat(s.total) / CGFloat(maxV) * 58)
-    }
-    private var prevBarHeight: CGFloat {
-        guard let s = store.monthlySpend, s.prevTotal > 0 || s.total > 0 else { return 58 }
-        let maxV = max(s.total, s.prevTotal, 1)
-        return max(10, CGFloat(s.prevTotal) / CGFloat(maxV) * 58)
+    private func spendBar(amount: Int, peak: CGFloat, month: Int, fill: AnyShapeStyle, labelColor: Color) -> some View {
+        VStack(spacing: 4) {
+            RoundedRectangle(cornerRadius: 4).fill(fill)
+                .frame(width: 14, height: amount > 0 ? max(4, CGFloat(amount) / peak * 52) : 2)
+            Text(verbatim: monthShortName(month)).font(pd(9)).foregroundStyle(labelColor)
+        }
+        .frame(height: 70, alignment: .bottom)
     }
 
     private func spendColor(_ key: String) -> Color {
@@ -364,10 +383,6 @@ struct BriefingView: View {
         case "maintenance": return Theme.green
         default: return Theme.silver
         }
-    }
-
-    private func bar(_ height: CGFloat, _ color: Color) -> some View {
-        RoundedRectangle(cornerRadius: 4).fill(color).frame(width: 12, height: height)
     }
 
     private func legend(_ color: Color, _ label: String) -> some View {

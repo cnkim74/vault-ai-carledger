@@ -52,11 +52,13 @@ struct YearRecapView: View {
 
     private func load() async {
         #if DEBUG
-        // 화면 확인용 샘플 기록 (디버그 빌드 전용, 서버 저장 없음): RECAP_SAMPLE=1 전체, few 3건.
+        // 화면 확인용 샘플 기록 (디버그 빌드 전용, 서버 저장 없음): RECAP_SAMPLE=1 전체, few 3건, all 주유 포함.
         // 그 밖의 값(예: vehicle)은 샘플 차량만 두고 기록은 아래의 실제 경로로 읽는다.
-        if let mode = ProcessInfo.processInfo.environment["RECAP_SAMPLE"], mode == "1" || mode == "few" {
-            let all = YearRecapSample.records(year: year)
-            recap = YearRecap.make(year: year, vehicle: vehicle, records: mode == "few" ? Array(all.prefix(3)) : all)
+        if let mode = ProcessInfo.processInfo.environment["RECAP_SAMPLE"], ["1", "few", "all"].contains(mode) {
+            var sample = YearRecapSample.records(year: year)
+            if mode == "few" { sample = Array(sample.prefix(3)) }
+            if mode == "all" { sample += YearRecapSample.fuelRecords(year: year) }   // 4종류 구성 확인용
+            recap = YearRecap.make(year: year, vehicle: vehicle, records: sample)
             return
         }
         #endif
@@ -174,10 +176,11 @@ struct YearRecapCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-            hero.padding(.top, 24)
-            grid.padding(.top, 18)
-            if recap.topMonth != nil { monthly.padding(.top, 18) }
-            if let mix = recap.chargeMix { chargeMix(mix).padding(.top, 18) }
+            hero.padding(.top, 22)
+            if !recap.spendBreakdown.isEmpty { breakdown.padding(.top, 12) }
+            grid.padding(.top, 10)
+            if recap.topMonth != nil { monthly.padding(.top, 16) }
+            if let mix = recap.chargeMix { chargeMix(mix).padding(.top, 16) }
             Spacer(minLength: 0)
             footer
         }
@@ -226,29 +229,42 @@ struct YearRecapCard: View {
         }
     }
 
-    // 충전/주유 · 정비 · 주행거리 · km당 비용
-    private var grid: some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 10) {
-                tile(label: energyLabel, value: recap.hasSpend ? won(recap.energySpend) : "—")
-                tile(label: "정비", value: recap.hasSpend ? won(recap.maintenanceSpend) : "—")
+    // 지출 구성 — 총 지출을 이루는 종류를 모두 적는다 (합 = 총 지출)
+    private var breakdown: some View {
+        VStack(spacing: 7) {
+            ForEach(recap.spendBreakdown, id: \.category) { item in
+                HStack(alignment: .firstTextBaseline) {
+                    Text(verbatim: L(Self.label(item.category))).font(pd(11.5)).foregroundStyle(Theme.muted2)
+                    Spacer(minLength: 8)
+                    Text(verbatim: won(item.amount)).font(gm(13.5, .bold)).lineLimit(1)
+                }
             }
-            HStack(spacing: 10) {
-                tile(label: "주행거리",
-                     value: recap.distance.map { "\(grouped($0.km)) km" } ?? "—",
-                     caption: distanceCaption)
-                tile(label: "km당 비용",
-                     value: recap.costPerKm.map { won($0) } ?? "—",
-                     caption: L(recap.costPerKm != nil ? "기록된 금액 기준" : "계산할 기록이 부족해요"))
-            }
+        }
+        .padding(EdgeInsets(top: 11, leading: 12, bottom: 11, trailing: 12))
+        .background(Color.white.opacity(0.04))
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.cardBorder, lineWidth: 1))
+    }
+
+    private static func label(_ category: YearRecap.SpendCategory) -> String {
+        switch category {
+        case .charge: return "충전"
+        case .fuel: return "주유"
+        case .maintenance: return "정비"
+        case .other: return "기타"
         }
     }
 
-    private var energyLabel: String {
-        if recap.chargeSpend > 0 && recap.fuelSpend > 0 { return "충전·주유" }
-        if recap.fuelSpend > 0 { return "주유" }
-        if recap.chargeSpend > 0 { return "충전" }
-        return usesFuel ? "주유" : "충전"
+    // 주행거리 · km당 비용
+    private var grid: some View {
+        HStack(spacing: 10) {
+            tile(label: "주행거리",
+                 value: recap.distance.map { "\(grouped($0.km)) km" } ?? "—",
+                 caption: distanceCaption)
+            tile(label: "km당 비용",
+                 value: recap.costPerKm.map { won($0) } ?? "—",
+                 caption: L(recap.costPerKm != nil ? "기록된 금액 기준" : "계산할 기록이 부족해요"))
+        }
     }
 
     /// 주행거리가 연초부터가 아닐 수 있어 근거를 함께 적는다.
@@ -292,14 +308,14 @@ struct YearRecapCard: View {
                         RoundedRectangle(cornerRadius: 3)
                             .fill(isTop ? AnyShapeStyle(Theme.goldGradient)
                                         : AnyShapeStyle(amount > 0 ? Theme.gold.opacity(0.32) : Color.white.opacity(0.07)))
-                            .frame(height: amount > 0 ? max(3, 34 * CGFloat(amount) / CGFloat(peak)) : 2)
+                            .frame(height: amount > 0 ? max(3, 28 * CGFloat(amount) / CGFloat(peak)) : 2)
                         Text(verbatim: "\(i + 1)").font(pd(7.5))
                             .foregroundStyle(isTop ? Theme.gold : Theme.muted)
                     }
                     .frame(maxWidth: .infinity)
                 }
             }
-            .frame(height: 48, alignment: .bottom)
+            .frame(height: 42, alignment: .bottom)
             if let top {
                 Text(verbatim: String(format: L("가장 많이 쓴 달 %@ · %@"), Self.monthText(top.month), won(top.amount)))
                     .font(pd(11.5, .semibold)).foregroundStyle(Theme.textStrong)
@@ -377,6 +393,15 @@ enum YearRecapSample {
         if out.name.isEmpty { out.name = "Model Y Long Range" }
         out.odometerKm = 38_420
         return out
+    }
+
+    static func fuelRecords(year: Int) -> [VaultRecord] {
+        let cal = Calendar.current
+        return [2, 6, 9].compactMap { m in
+            guard let date = cal.date(from: DateComponents(year: year, month: m, day: 15, hour: 12)), date <= Date() else { return nil }
+            return VaultRecord(id: UUID(), kind: .fuel, title: "주유", occurredAt: date, amountWon: 62_000 + m * 1_000,
+                               distanceKm: nil, durationMin: nil, location: nil, tag: nil, aiLogged: false, odometerKm: nil)
+        }
     }
 
     static func records(year: Int) -> [VaultRecord] {

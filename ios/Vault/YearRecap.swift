@@ -53,7 +53,19 @@ struct YearRecap {
 
     var isEmpty: Bool { recordCount == 0 }
     var hasSpend: Bool { spendRecordCount > 0 }
-    var energySpend: Int { chargeSpend + fuelSpend }
+
+    /// 지출 종류. 기타는 충전·주유·정비가 아닌 기록(주행 기록에 적은 통행료·주차비 등)의 금액.
+    enum SpendCategory: String, CaseIterable {
+        case charge, fuel, maintenance, other
+    }
+
+    /// 카드에 보여 주는 지출 구성 — 금액이 있는 종류를 빠짐없이 담아서 합이 항상 `totalSpend`와 같다.
+    var spendBreakdown: [(category: SpendCategory, amount: Int)] {
+        let all: [(category: SpendCategory, amount: Int)] = [
+            (.charge, chargeSpend), (.fuel, fuelSpend), (.maintenance, maintenanceSpend), (.other, otherSpend),
+        ]
+        return all.filter { $0.amount > 0 }
+    }
 
     /// 지출이 가장 컸던 달. 지출이 없으면 nil, 같은 금액이면 앞선 달.
     var topMonth: (month: Int, amount: Int)? {

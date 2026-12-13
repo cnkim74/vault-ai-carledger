@@ -226,6 +226,39 @@ struct MonthlySpend {
     }
 }
 
+extension MonthlySpend {
+    /// 기록에서 이번 달·지난달 지출을 집계한다. 금액이 없는 기록과 그 이전 달 기록은 세지 않는다.
+    static func aggregate(_ records: [VaultRecord], asOf now: Date = Date(),
+                          calendar cal: Calendar = Calendar(identifier: .gregorian)) -> MonthlySpend {
+        let startThis = cal.date(from: cal.dateComponents([.year, .month], from: now)) ?? now
+        let startPrev = cal.date(byAdding: .month, value: -1, to: startThis) ?? startThis
+
+        var total = 0, prev = 0, charge = 0, fuel = 0, maint = 0, other = 0
+        for r in records {
+            guard let amount = r.amountWon, amount > 0 else { continue }
+            if r.occurredAt >= startThis {
+                total += amount
+                switch r.kind {
+                case .charge: charge += amount
+                case .fuel: fuel += amount
+                case .maintenance: maint += amount
+                case .drive: other += amount
+                }
+            } else if r.occurredAt >= startPrev {
+                prev += amount
+            }
+        }
+        return MonthlySpend(
+            month: cal.component(.month, from: now),
+            total: total, prevTotal: prev,
+            charge: charge, fuel: fuel, maintenance: maint, other: other
+        )
+    }
+
+    /// 지난달 (1~12)
+    var prevMonth: Int { month == 1 ? 12 : month - 1 }
+}
+
 /// 약정거리 초과 예측 결과
 struct LeaseProjection {
     let projectedTotalKm: Int   // 계약 만료 시 예상 총 주행
@@ -499,6 +532,14 @@ func timeOf(_ date: Date) -> String {
     let f = DateFormatter()
     f.dateFormat = "HH:mm"
     return f.string(from: date)
+}
+
+/// 앱 표시 언어 기준의 짧은 월 이름 (ko "7월", en "Jul")
+func monthShortName(_ month: Int) -> String {
+    let f = DateFormatter()
+    f.locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "ko")
+    let names = f.shortStandaloneMonthSymbols ?? []
+    return names.indices.contains(month - 1) ? names[month - 1] : "\(month)"
 }
 
 func won(_ amount: Int) -> String {
