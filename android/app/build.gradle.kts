@@ -16,13 +16,13 @@ val keystoreProps = Properties().apply {
 
 android {
     namespace = "com.cnkim74.wheelet"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.cnkim74.wheelet"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 2
+        targetSdk = 36
+        versionCode = 3
         versionName = "1.1"
     }
 

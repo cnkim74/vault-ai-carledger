@@ -92,12 +92,12 @@ object Billing {
                         .build()
                 )
             ).build()
-        c.queryProductDetailsAsync(params) { result, list ->
+        c.queryProductDetailsAsync(params) { result, queryResult ->
             if (result.responseCode != BillingClient.BillingResponseCode.OK) {
                 loadError = "상품을 불러올 수 없어요."
                 return@queryProductDetailsAsync
             }
-            val pd = list.firstOrNull()
+            val pd = queryResult.productDetailsList.firstOrNull()
             if (pd == null) {
                 plans = emptyList()
                 loadError = "구독 상품이 아직 등록되지 않았어요."
