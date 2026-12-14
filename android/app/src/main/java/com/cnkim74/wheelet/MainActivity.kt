@@ -21,6 +21,10 @@ import com.cnkim74.wheelet.ui.theme.WheeletTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 디버그 빌드 전용 샘플 모드 (--es sample 1). 릴리스 빌드에서는 무시된다.
+        if (BuildConfig.DEBUG && intent?.getStringExtra("sample") == "1") {
+            com.cnkim74.wheelet.data.SampleData.enabled = true
+        }
         Session.init(applicationContext)   // 저장된 익명 세션 복원 (네트워크는 VM에서)
         Billing.start(applicationContext)  // Play Billing 연결 + 구독 상품/보유상태 조회
         handleDeepLink(intent)

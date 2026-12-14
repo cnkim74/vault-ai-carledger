@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,13 +38,10 @@ import com.cnkim74.wheelet.ui.theme.Ink
 import com.cnkim74.wheelet.ui.theme.Muted
 import com.cnkim74.wheelet.ui.theme.TextMain
 
+// 안드로이드에 실제로 있는 기능만 적는다 (iOS 전용 기능은 넣지 않음).
 private val PERKS = listOf(
-    "📷" to "영수증·충전 화면 촬영 → AI 자동 입력",
-    "🚗" to "테슬라·타 브랜드 자동 연동",
-    "⚡" to "슈퍼차저·충전 이력 자동 가져오기",
-    "🅿️" to "차량 여러 대 등록",
-    "₩" to "중고 시세 AI 조회",
-    "📈" to "월간 리포트 · PDF 공유",
+    "🚗" to "차량 여러 대 등록·전환",
+    "⚡" to "테슬라 계정 연결 · 슈퍼차저 충전 이력 가져오기",
 )
 
 /** 프리미엄 페이월 — Google Play Billing 구독 구매 / 복원. iOS PaywallSheet 대응. */
@@ -69,7 +67,7 @@ fun PaywallScreen(onClose: () -> Unit) {
         ) { Text("👑", fontSize = 28.sp) }
         Spacer(Modifier.height(12.dp))
         Text("프리미엄", color = TextMain, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Text("수동 입력은 무료. 자동화는 프리미엄으로.",
+        Text("기록·통계·결산·위젯은 무료예요. 프리미엄은 여러 대 관리와 테슬라 연동을 열어요.",
             color = Muted, fontSize = 13.sp)
         Spacer(Modifier.height(18.dp))
 
@@ -137,11 +135,22 @@ fun PaywallScreen(onClose: () -> Unit) {
             modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { Billing.queryEntitlement() }
                 .padding(horizontal = 10.dp, vertical = 6.dp))
         Spacer(Modifier.height(8.dp))
-        Text("구독은 Play 스토어 계정으로 청구되며 언제든 해지할 수 있어요.",
+        Text("구독은 Google Play 계정으로 청구되고 해지하기 전까지 같은 금액으로 자동 갱신돼요. 무료 체험은 처음 구독할 때만 적용되며, Google Play > 결제 및 구독에서 언제든 해지할 수 있어요.",
             color = Muted, fontSize = 10.5.sp)
+        Spacer(Modifier.height(8.dp))
+        val uri = LocalUriHandler.current
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text("개인정보처리방침", color = Gold, fontSize = 11.sp,
+                modifier = Modifier.clickable { uri.openUri(PRIVACY_URL) }.padding(vertical = 6.dp))
+            Text("이용약관", color = Gold, fontSize = 11.sp,
+                modifier = Modifier.clickable { uri.openUri(TERMS_URL) }.padding(vertical = 6.dp))
+        }
         Spacer(Modifier.height(20.dp))
     }
 }
+
+private const val PRIVACY_URL = "https://cnkim74.github.io/vault-ai-carledger/privacy.html"
+private const val TERMS_URL = "https://cnkim74.github.io/vault-ai-carledger/terms.html"
 
 @Composable
 private fun PlanRow(plan: Billing.Plan, onClick: () -> Unit) {
@@ -173,7 +182,7 @@ private fun PremiumActiveCard(onClose: () -> Unit) {
     ) {
         Text("✓ 프리미엄 이용 중", color = Gold, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(6.dp))
-        Text("모든 자동화 기능이 열려 있어요.", color = Muted, fontSize = 12.sp)
+        Text("차량 여러 대와 테슬라 연동을 쓸 수 있어요.", color = Muted, fontSize = 12.sp)
         Spacer(Modifier.height(16.dp))
         Text("확인", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))

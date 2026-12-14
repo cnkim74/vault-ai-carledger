@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,9 +40,17 @@ fun RecordsScreen(
     records: List<VaultRecord>,
     onDelete: (String) -> Unit,
     onEdit: (VaultRecord) -> Unit,
+    failed: Boolean = false,
+    onRetry: () -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
         Text("기록", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+
+        if (failed) {
+            Spacer(Modifier.height(10.dp))
+            com.cnkim74.wheelet.ui.common.LoadFailedBanner("기록을 불러오지 못했어요. 연결을 확인해 주세요.", onRetry)
+            if (records.isEmpty()) return@Column
+        }
 
         if (records.isEmpty()) {
             Box(Modifier.fillMaxSize(), Alignment.Center) {
@@ -77,7 +87,7 @@ private fun RecordRow(r: VaultRecord, onDelete: (String) -> Unit, onEdit: (Vault
         )
         Column(Modifier.weight(1f)) {
             Text(r.title, color = TextMain, fontSize = 13.sp)
-            Text(r.occurredAt.take(16).replace("T", " "), color = Muted, fontSize = 11.sp)
+            Text(com.cnkim74.wheelet.ui.common.recordTime(r), color = Muted, fontSize = 11.sp)
         }
         r.amountWon?.let {
             Text("₩${grouped(it)}", color = TextMain, fontSize = 13.sp, fontWeight = FontWeight.Medium)

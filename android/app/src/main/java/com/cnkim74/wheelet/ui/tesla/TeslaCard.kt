@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
 
 /** 테슬라 연동 카드 — 연결(브라우저 OAuth) + 충전이력 가져오기. */
 @Composable
-fun TeslaCard(vehicleId: String?, onReload: () -> Unit) {
+fun TeslaCard(vehicleId: String?, onReload: () -> Unit, onPremium: () -> Unit = {}) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
@@ -49,8 +49,13 @@ fun TeslaCard(vehicleId: String?, onReload: () -> Unit) {
             .border(1.dp, CardBorder, RoundedCornerShape(16.dp)).padding(16.dp)
     ) {
         Text("테슬라 연동", color = TextMain, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-        Text("연결 후 슈퍼차저 충전 이력을 자동으로 가져와요.", color = Muted, fontSize = 11.sp)
+        Text("테슬라 계정을 연결하면 슈퍼차저 충전 이력을 기록으로 가져올 수 있어요.", color = Muted, fontSize = 11.sp)
         Spacer(Modifier.height(12.dp))
+
+        if (!com.cnkim74.wheelet.data.Billing.isPremium) {
+            Filled("👑 프리미엄으로 연결하기", Modifier.fillMaxWidth()) { onPremium() }
+            return@Column
+        }
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             // 연결 (브라우저 OAuth)

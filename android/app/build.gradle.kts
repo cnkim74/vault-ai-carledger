@@ -22,8 +22,8 @@ android {
         applicationId = "com.cnkim74.wheelet"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
 
     signingConfigs {
@@ -55,6 +55,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -75,5 +76,9 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.androidx.browser)
     implementation(libs.billing.ktx)
+    implementation(libs.play.services.blockstore)
+    implementation(libs.kotlinx.coroutines.play.services)
+    implementation(libs.androidx.glance.appwidget)
     debugImplementation(libs.androidx.ui.tooling)
+    testImplementation(libs.junit)
 }
