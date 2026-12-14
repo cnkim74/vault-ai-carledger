@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 결산 카드 이미지 공유용 (cache/share 아래만 노출) -->
+<paths>
+    <cache-path name="share" path="share/" />
+</paths>

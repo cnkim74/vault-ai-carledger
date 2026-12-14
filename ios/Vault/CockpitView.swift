@@ -35,6 +35,7 @@ struct CockpitView: View {
     @State private var showOdometerEdit = false
     @State private var batteryInput = ""
     @State private var odometerInput = ""
+    @State private var showRecap = false
 
     var body: some View {
         ScrollView {
@@ -47,6 +48,7 @@ struct CockpitView: View {
                     weatherCard
                     heroCard
                     insightCard
+                    if YearRecap.isSeason() { recapBanner }
                     DestinationCard(calendar: calendar, consumer: consumer,
                                     isEV: !store.vehicle.usesFuel, coordinate: weather.coordinate)
                     if store.vehicle.usesFuel {
@@ -100,6 +102,7 @@ struct CockpitView: View {
         .sheet(item: $editingRecord) { rec in
             AddRecordView(store: store, editing: rec)
         }
+        .sheet(isPresented: $showRecap) { YearRecapView(store: store) }
         .alert("현재 배터리", isPresented: $showBatteryEdit) {
             TextField("0~100", text: $batteryInput).keyboardType(.numberPad)
             Button("저장") {
@@ -622,12 +625,43 @@ struct CockpitView: View {
         .padding(.top, 12)
     }
 
+    // 연간 결산 진입 (12월·1월에만 노출, 선택된 차량 기준)
+    private var recapBanner: some View {
+        Button { showRecap = true } label: {
+            HStack(spacing: 12) {
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(Theme.goldGradient)
+                    .frame(width: 34, height: 34)
+                    .overlay(
+                        Image(systemName: "chart.bar.doc.horizontal.fill")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(Theme.ink)
+                    )
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: String(format: L("%d 결산 보기"), YearRecap.featuredYear()))
+                        .font(pd(14, .semibold))
+                    Text("한 해 지출·주행을 카드 한 장으로 보고 공유해요")
+                        .font(pd(10.5)).foregroundStyle(Theme.muted)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.system(size: 12)).foregroundStyle(Theme.gold)
+            }
+            .padding(EdgeInsets(top: 12, leading: 14, bottom: 12, trailing: 16))
+            .background(Theme.card)
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.gold.opacity(0.35), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+    }
+
     // 지출 + 약정거리
     private var statCards: some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: String(format: L("%d월 지출"), store.monthlySpend?.month ?? Calendar.current.component(.month, from: Date()))).font(pd(11)).foregroundStyle(Theme.muted)
-                Text(won(store.monthlySpend?.total ?? 0)).font(gm(19, .bold))
+                Text(verbatim: store.monthlySpend.map { won($0.total) } ?? "—").font(gm(19, .bold))
                 spendDelta
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -649,8 +683,12 @@ struct CockpitView: View {
             Text("지난달 대비 \(down ? "−" : "+")\(abs(pct))%")
                 .font(pd(11))
                 .foregroundStyle(down ? Theme.green : Theme.orange)
-        } else {
+        } else if store.monthlySpend != nil || store.spendState == .loaded {
             Text("기록을 추가해 보세요").font(pd(11)).foregroundStyle(Theme.muted)
+        } else if store.spendState == .failed {
+            Text("지출을 불러오지 못했어요").font(pd(11)).foregroundStyle(Theme.orange)
+        } else {
+            Text("지출을 불러오는 중…").font(pd(11)).foregroundStyle(Theme.muted)
         }
     }
 
@@ -777,6 +815,8 @@ struct CockpitView: View {
                         .font(pd(11, .semibold))
                         .foregroundStyle(accent)
                 }
+
+                leaseGuide(p)
             }
             .padding(EdgeInsets(top: 14, leading: 16, bottom: 14, trailing: 16))
             .background(Theme.card)
@@ -785,6 +825,55 @@ struct CockpitView: View {
             .padding(.horizontal, 16)
             .padding(.top, 12)
         }
+    }
+
+    // 약정거리 대응 가이드 — 목표 주행·예상 비용·상황별 할 일
+    private func leaseGuide(_ p: LeaseProjection) -> some View {
+        let fee = store.vehicle.leaseOverFeeWon
+        let (label, color): (LocalizedStringKey, Color) = {
+            switch p.guideLevel {
+            case .onTrack: return ("여유 있음", Theme.green)
+            case .watch: return ("주의", Theme.orange)
+            case .over: return ("초과 예상", Theme.orange)
+            case .exceeded: return ("약정 초과", Theme.red)
+            }
+        }()
+        return VStack(alignment: .leading, spacing: 7) {
+            Divider().overlay(Theme.cardBorder)
+
+            HStack {
+                Text("약정 대응").font(pd(12, .semibold))
+                Spacer()
+                Text(label).font(pd(10.5, .semibold)).foregroundStyle(color)
+            }
+
+            if p.guideLevel != .onTrack {
+                if let daily = p.targetDailyKm, let monthly = p.targetMonthlyKm {
+                    Text(verbatim: String(format: L("앞으로 하루 %@km, 월 %@km로 달리면 약정 안에 들어와요."), grouped(daily), grouped(monthly)))
+                        .font(pd(11.5)).foregroundStyle(Theme.text)
+                }
+                if let cut = p.monthlyReductionKm {
+                    Text(verbatim: String(format: L("지금보다 한 달에 약 %@km 줄이면 돼요."), grouped(cut)))
+                        .font(pd(11)).foregroundStyle(Theme.silver)
+                }
+                if let fee, let cost = p.estimatedOverFeeWon(feePerKm: fee) {
+                    Text(verbatim: String(format: L("예상 초과 비용 약 %@원"), grouped(cost)))
+                        .font(pd(11.5, .semibold)).foregroundStyle(color)
+                } else if fee == nil {
+                    Text("km당 초과 요금을 입력하면 예상 비용을 볼 수 있어요. (차고 → 차량 정보 수정)")
+                        .font(pd(10.5)).foregroundStyle(Theme.muted)
+                }
+            }
+
+            ForEach(p.guideSteps(hasFee: fee != nil), id: \.self) { step in
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(verbatim: "·").font(pd(11)).foregroundStyle(Theme.muted)
+                    Text(verbatim: L(step)).font(pd(10.5)).foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding(.top, 2)
     }
 
     // 정비 예정 (주행거리 기반) — 임박/초과 항목만

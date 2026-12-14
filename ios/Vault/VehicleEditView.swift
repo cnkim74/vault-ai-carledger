@@ -30,6 +30,7 @@ struct VehicleEditView: View {
     @State private var purchasePrice: String
     @State private var monthlyFee: String
     @State private var leaseLimit: String
+    @State private var leaseOverFee: String
     @State private var odometerStart: String
     @State private var contractStart: Date
     @State private var hasContractStart: Bool
@@ -59,6 +60,7 @@ struct VehicleEditView: View {
             _purchasePrice = State(initialValue: "")
             _monthlyFee = State(initialValue: "")
             _leaseLimit = State(initialValue: "")
+            _leaseOverFee = State(initialValue: "")
             _odometerStart = State(initialValue: "0")
             _contractStart = State(initialValue: Date())
             _hasContractStart = State(initialValue: false)
@@ -87,6 +89,7 @@ struct VehicleEditView: View {
         _purchasePrice = State(initialValue: v.purchasePriceWon.map(String.init) ?? "")
         _monthlyFee = State(initialValue: v.monthlyFeeWon.map(String.init) ?? "")
         _leaseLimit = State(initialValue: v.leaseLimitKm.map(String.init) ?? "")
+        _leaseOverFee = State(initialValue: v.leaseOverFeeWon.map(String.init) ?? "")
         _odometerStart = State(initialValue: String(v.odometerStartKm ?? 0))
         let start = v.contractStart.flatMap { Vehicle.parseDay($0) }
         _contractStart = State(initialValue: start ?? Date())
@@ -208,6 +211,8 @@ struct VehicleEditView: View {
                     case .lease, .rent:
                         TextField("약정거리 (km)", text: $leaseLimit)
                             .keyboardType(.numberPad)
+                        TextField("약정 초과 요금 (원/km)", text: $leaseOverFee)
+                            .keyboardType(.numberPad)
                         TextField("월 납입금 (원)", text: $monthlyFee)
                             .keyboardType(.numberPad)
                         TextField("계약 시작 시 주행거리 (신차면 0)", text: $odometerStart)
@@ -276,6 +281,7 @@ struct VehicleEditView: View {
                 contractEnd = d; hasContractEnd = true; filled.append("약정일")
             }
             if let km = info.leaseLimitKm { leaseLimit = String(km); filled.append("약정거리") }
+            if let over = info.leaseOverFeeWon { leaseOverFee = String(over); filled.append("초과 요금") }
             if let fee = info.monthlyFeeWon { monthlyFee = String(fee); filled.append("월납입금") }
             if let p = info.plate, plate.isEmpty { plate = p }
             if let mk = info.maker, CarCatalog.makers.contains(mk) {
@@ -319,6 +325,7 @@ struct VehicleEditView: View {
             upsert.purchase_price_won = Int(purchasePrice)
         case .lease, .rent:
             upsert.lease_limit_km = Int(leaseLimit)
+            upsert.lease_over_fee_won = Int(leaseOverFee)
             upsert.monthly_fee_won = Int(monthlyFee)
             upsert.odometer_start_km = Int(odometerStart) ?? 0
             if hasContractStart {

@@ -1,3 +1,5 @@
 <resources>
-    <string name="app_name">Wheelet 휠렛</string>
+    <string name="app_name">카라지</string>
+    <string name="widget_name">카라지 차량 요약</string>
+    <string name="widget_description">선택한 차량의 배터리 또는 누적 주행, 이번 달 지출</string>
 </resources>

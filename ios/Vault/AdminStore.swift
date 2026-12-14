@@ -13,9 +13,13 @@ final class AdminStore: ObservableObject {
         guard auth.isAuthenticated,
               let base = Secrets.supabaseURL, let key = Secrets.supabaseKey,
               let token = await auth.validToken() else {
-            isAdmin = false; pendingCount = 0; await setBadge(0); return
+            isAdmin = false; pendingCount = 0; PremiumStore.setAdminUnlocked(false); await setBadge(0); return
         }
-        isAdmin = await fetchIsAdmin(base: base, key: key, token: token)
+        // 네트워크 오류면 이전 판정 유지 — 오프라인에서 관리자 프리미엄이 풀리지 않게
+        if let result = await fetchIsAdmin(base: base, key: key, token: token) {
+            PremiumStore.setAdminUnlocked(result)
+        }
+        isAdmin = PremiumStore.isAdminUnlocked
         guard isAdmin else { pendingCount = 0; await setBadge(0); return }
 
         let count = await fetchPending(base: base, key: key, token: token)
@@ -37,11 +41,12 @@ final class AdminStore: ObservableObject {
         return try? JSONDecoder().decode([[String: AnyDecodable]].self, from: data)
     }
 
-    private func fetchIsAdmin(base: URL, key: String, token: String) async -> Bool {
+    /// nil = 확인 실패(네트워크 등)
+    private func fetchIsAdmin(base: URL, key: String, token: String) async -> Bool? {
         let rows = await get("rest/v1/admin_emails",
             query: [.init(name: "select", value: "email"), .init(name: "limit", value: "1")],
             base: base, key: key, token: token)
-        return (rows?.isEmpty == false)
+        return rows.map { !$0.isEmpty }
     }
     private func fetchPending(base: URL, key: String, token: String) async -> Int {
         let rows = await get("rest/v1/inquiries",

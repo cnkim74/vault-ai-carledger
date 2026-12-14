@@ -1,6 +1,11 @@
 import Foundation
 import StoreKit
 
+extension Notification.Name {
+    /// 서버 관리자 판정 변경 — 모든 PremiumStore 인스턴스가 프리미엄을 재평가한다.
+    static let adminStatusDidChange = Notification.Name("wheelet.adminStatusDidChange")
+}
+
 /// 프리미엄(유료 구독) 상태 — StoreKit2 기반.
 /// 여러 화면이 각자 인스턴스를 만들어도, currentEntitlements를 조회하므로 동일 구독 상태로 수렴한다.
 /// 실제 상품/가격은 App Store Connect의 자동 갱신 구독으로 등록하고,
@@ -20,13 +25,30 @@ final class PremiumStore: ObservableObject {
     /// 테스터에겐 프로모션 코드로 제공. 로컬 확인은 아래 DEBUG PREMIUM 환경변수 사용.
     static let betaUnlockAll = false
 
+    /// 관리자 계정 — 구매 없이 프리미엄.
+    /// AdminStore가 서버 admin_emails(RLS: 본인 이메일만 조회)로 확인한 결과를 저장해 둔 값.
+    /// 화면마다 PremiumStore 인스턴스가 따로 있어 저장값과 알림으로 공유한다.
+    private static let adminUnlockedKey = "admin.premiumUnlocked"
+    static var isAdminUnlocked: Bool { UserDefaults.standard.bool(forKey: adminUnlockedKey) }
+    static func setAdminUnlocked(_ unlocked: Bool) {
+        guard unlocked != isAdminUnlocked else { return }
+        UserDefaults.standard.set(unlocked, forKey: adminUnlockedKey)
+        NotificationCenter.default.post(name: .adminStatusDidChange, object: nil)
+    }
+
     private var updatesTask: Task<Void, Never>?
+    private var adminObserver: NSObjectProtocol?
 
     init() {
         if Self.betaUnlockAll { isPremium = true; return }
         #if DEBUG
         if ProcessInfo.processInfo.environment["PREMIUM"] == "1" { isPremium = true; return }  // 스크린샷 캡처용(조회 생략)
         #endif
+        if Self.isAdminUnlocked { isPremium = true }   // 관리자로 확인된 상태면 즉시 반영
+        // 관리자 판정이 바뀌면 프리미엄 재평가 (같은 실행 중 로그인/로그아웃 즉시 반영)
+        adminObserver = NotificationCenter.default.addObserver(forName: .adminStatusDidChange, object: nil, queue: .main) { [weak self] _ in
+            Task { await self?.refresh() }
+        }
         // 결제/갱신/환불 실시간 반영
         updatesTask = Task { [weak self] in
             for await result in Transaction.updates {
@@ -36,7 +58,10 @@ final class PremiumStore: ObservableObject {
         }
         Task { await loadProducts(); await refresh() }
     }
-    deinit { updatesTask?.cancel() }
+    deinit {
+        updatesTask?.cancel()
+        if let o = adminObserver { NotificationCenter.default.removeObserver(o) }
+    }
 
     func loadProducts() async {
         // Product.products가 응답 없이 멈추는 경우 대비 타임아웃(12초) — 페이월 무한로딩 방지
@@ -59,7 +84,7 @@ final class PremiumStore: ObservableObject {
                 active = true
             }
         }
-        isPremium = active
+        isPremium = active || Self.isAdminUnlocked
     }
 
     /// 구독 구매 → 성공 시 isPremium 갱신

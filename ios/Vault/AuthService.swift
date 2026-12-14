@@ -7,6 +7,15 @@ final class AuthService: ObservableObject {
     @Published var email: String?
     @Published var userID: String?
 
+    /// App Review 심사용 데모 계정. 애플 심사 지침(2.1a)이 요구하는
+    /// "모든 기능에 접근 가능한 데모 계정"을 위해 Fleet 잠금을 해제한다.
+    /// (구매 없는 프리미엄 활성이 아니라, 이 계정 하나에 한정된 심사용 접근)
+    private static let reviewerEmails: Set<String> = ["wheelet.appreview@gmail.com"]
+    var isReviewer: Bool {
+        guard let e = email?.lowercased() else { return false }
+        return Self.reviewerEmails.contains(e)
+    }
+
     private var accessToken: String?
     private var refreshToken: String?
     private var expiresAt: Date?

@@ -17,6 +17,7 @@ val Muted = Color(0xFF8A8A8E)
 val Green = Color(0xFF39C463)
 val Orange = Color(0xFFE8933A)
 val Red = Color(0xFFE5533B)
+val Ink = Color(0xFF141414)
 
 private val DarkColors = darkColorScheme(
     primary = Gold,

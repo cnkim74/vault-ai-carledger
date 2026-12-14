@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 이하 자동 백업 규칙.
+     세션 파일은 백업하지 않는다: 복원되는 refresh 토큰은 이미 교체된 옛 토큰이라 서버가 거부한다.
+     세션은 Block Store(Session.kt)로 따로 이어진다. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="wheelet.session.xml" />
+</full-backup-content>

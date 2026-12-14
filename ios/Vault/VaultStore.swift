@@ -12,6 +12,10 @@ final class VaultStore: ObservableObject {
     @Published var loadedOnce = false
     @Published var selectedVehicleID: UUID?
     @Published var monthlySpend: MonthlySpend?
+    /// 월 지출 집계 상태. `monthlySpend`가 nil일 때 로딩 중인지 조회 실패인지 구분한다
+    /// (값이 없을 때 화면이 임의의 숫자 대신 상태를 보여 주도록).
+    enum SpendState { case loading, loaded, failed }
+    @Published var spendState: SpendState = .loading
     /// 테슬라 동기화 시 갱신되는 실시간 상태 (운행/주차/충전). 마지막 값을 저장해 재실행 시에도 배지 유지.
     @Published var liveStatus: VehicleLiveStatus? {
         didSet {
@@ -62,7 +66,10 @@ final class VaultStore: ObservableObject {
 
     func load() async {
         defer { loadedOnce = true }
-        guard let base = Secrets.supabaseURL, let key = Secrets.supabaseKey, !key.isEmpty else { return }
+        guard let base = Secrets.supabaseURL, let key = Secrets.supabaseKey, !key.isEmpty else {
+            spendState = .failed   // 서버 설정이 없으면 읽을 수 없다 — 로딩 표시로 남기지 않는다
+            return
+        }
 
         do {
             let fetched: [Vehicle] = try await fetch(
@@ -74,9 +81,27 @@ final class VaultStore: ObservableObject {
                 ]
             )
             live = true   // 연결 성공 (신규 사용자라 빈 결과여도 연결됨)
+            #if DEBUG
+            // 결산 화면 확인용: 차량이 없는 시뮬레이터에서 메모리에만 샘플 차량을 둔다 (서버 저장 없음)
+            if fetched.isEmpty, ProcessInfo.processInfo.environment["RECAP_SAMPLE"] != nil {
+                let sample = YearRecapSample.vehicle(from: MockData.vehicle)
+                vehicles = [sample]; records = []; selectedVehicleID = sample.id
+                // 지출 카드 상태 확인용: SPEND_SAMPLE=loading|failed|empty, 없으면 샘플 기록 집계
+                switch ProcessInfo.processInfo.environment["SPEND_SAMPLE"] {
+                case "loading": monthlySpend = nil; spendState = .loading
+                case "failed": monthlySpend = nil; spendState = .failed
+                case "empty": monthlySpend = MonthlySpend.aggregate([]); spendState = .loaded
+                default:
+                    let year = Calendar.current.component(.year, from: Date())
+                    monthlySpend = MonthlySpend.aggregate(YearRecapSample.records(year: year)); spendState = .loaded
+                }
+                return
+            }
+            #endif
             if fetched.isEmpty {
                 // 신규 사용자: 모든 데이터 초기화 (목업·약정·지출 제거)
                 vehicles = []; records = []; monthlySpend = nil; liveStatus = nil; liveLocationAddress = nil; liveFetchedAt = nil; selectedVehicleID = nil
+                spendState = .loaded   // 조회는 끝났고 집계할 차량이 없다 (로딩 표시로 남기지 않는다)
                 return
             }
 
@@ -87,7 +112,15 @@ final class VaultStore: ObservableObject {
             try await loadRecords()
         } catch {
             print("[VaultStore] Supabase load failed: \(error)")
+            // 이전에 불러온 값이 있으면 그대로 두고, 없을 때만 실패로 표시
+            if monthlySpend == nil { spendState = .failed }
         }
+    }
+
+    /// 지출 조회 실패 후 다시 시도
+    func retryLoad() async {
+        if monthlySpend == nil { spendState = .loading }
+        await load()
     }
 
     /// 차량 전환 — 선택을 영속화하고 해당 차량의 기록을 다시 불러온다.
@@ -95,7 +128,13 @@ final class VaultStore: ObservableObject {
         guard id != selectedVehicleID else { return }
         selectedVehicleID = id
         UserDefaults.standard.set(id.uuidString, forKey: Self.selectedKey)
-        Task { try? await loadRecords() }
+        // 이전 차량의 지출이 새 차량 것처럼 보이지 않게 비우고 다시 읽는다
+        monthlySpend = nil
+        spendState = .loading
+        Task {
+            do { try await loadRecords() }
+            catch { if monthlySpend == nil { spendState = .failed } }
+        }
     }
 
     private func loadRecords() async throws {
@@ -112,6 +151,41 @@ final class VaultStore: ObservableObject {
         )
         records = recs
         try await loadSpend()
+    }
+
+    /// 선택된 차량의 한 해 기록 전체 (연간 결산용).
+    /// `records`는 최근 기록 위주로 잘릴 수 있어, 연도 범위로 따로 페이지를 넘기며 읽는다.
+    /// 서버에 연결할 수 없거나 실패하면 nil.
+    func fetchRecords(year: Int) async -> [VaultRecord]? {
+        guard let base = Secrets.supabaseURL, let key = Secrets.supabaseKey, !key.isEmpty, !vehicles.isEmpty else { return nil }
+        let bounds = YearRecap.yearBounds(year)
+        let iso = ISO8601DateFormatter()
+        let vehicleID = vehicle.id.uuidString.lowercased()
+        let pageSize = 1000
+        var all: [VaultRecord] = []
+        do {
+            for page in 0..<20 {
+                let rows: [VaultRecord] = try await fetch(
+                    base: base, key: key,
+                    path: "rest/v1/records",
+                    query: [
+                        URLQueryItem(name: "select", value: "*"),
+                        URLQueryItem(name: "vehicle_id", value: "eq.\(vehicleID)"),
+                        URLQueryItem(name: "occurred_at", value: "gte.\(iso.string(from: bounds.start))"),
+                        URLQueryItem(name: "occurred_at", value: "lt.\(iso.string(from: bounds.end))"),
+                        URLQueryItem(name: "order", value: "occurred_at.asc,id.asc"),
+                        URLQueryItem(name: "limit", value: "\(pageSize)"),
+                        URLQueryItem(name: "offset", value: "\(page * pageSize)"),
+                    ]
+                )
+                all += rows
+                if rows.count < pageSize { break }
+            }
+            return all
+        } catch {
+            print("[VaultStore] year records load failed: \(error)")
+            return nil
+        }
     }
 
     /// 이번 달·지난달 지출을 실제 기록에서 집계.
@@ -136,28 +210,8 @@ final class VaultStore: ObservableObject {
             ]
         )
 
-        var total = 0, prev = 0, charge = 0, fuel = 0, maint = 0, other = 0
-        for r in recs {
-            guard let amount = r.amountWon, amount > 0 else { continue }
-            let inThisMonth = r.occurredAt >= startThis
-            if inThisMonth {
-                total += amount
-                switch r.kind {
-                case .charge: charge += amount
-                case .fuel: fuel += amount
-                case .maintenance: maint += amount
-                case .drive: other += amount
-                }
-            } else {
-                prev += amount
-            }
-        }
-
-        monthlySpend = MonthlySpend(
-            month: cal.component(.month, from: now),
-            total: total, prevTotal: prev,
-            charge: charge, fuel: fuel, maintenance: maint, other: other
-        )
+        monthlySpend = MonthlySpend.aggregate(recs, asOf: now, calendar: cal)
+        spendState = .loaded
     }
 
     // ── 기록 추가 ─────────────────────────────────────
@@ -364,6 +418,7 @@ final class VaultStore: ObservableObject {
         var contract_start: String?
         var contract_end: String?
         var category: String?
+        var lease_over_fee_won: Int?
     }
 
     /// 새 차량을 등록하고 그 차량을 선택한다.
